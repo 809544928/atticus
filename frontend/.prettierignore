@@ -1,0 +1,4 @@
+node_modules
+.max
+.max-production
+pnpm-lock.yaml

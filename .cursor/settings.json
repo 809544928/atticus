@@ -1,0 +1,22 @@
+{
+  "plugins": {
+    "context-hub/arc": {
+      "enabled": true,
+      "gitUrl": "git@gitlab.yangqianguan.com:ai/context-hub.git",
+      "gitRef": "master",
+      "gitPath": "plugins/arc"
+    },
+    "context-hub/devops-workflow": {
+      "enabled": true,
+      "gitUrl": "git@gitlab.yangqianguan.com:ai/context-hub.git",
+      "gitRef": "master",
+      "gitPath": "plugins/devops-workflow"
+    },
+    "context-hub/sdd": {
+      "enabled": true,
+      "gitUrl": "git@gitlab.yangqianguan.com:ai/context-hub.git",
+      "gitRef": "master",
+      "gitPath": "plugins/sdd"
+    }
+  }
+}

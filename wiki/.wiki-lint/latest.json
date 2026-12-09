@@ -1,0 +1,28 @@
+{
+  "mode": "full",
+  "target": "wiki",
+  "cli": {
+    "errors": [],
+    "warnings": []
+  },
+  "summary": {
+    "input_candidates": 0,
+    "kept_warnings": 0,
+    "filtered_candidates": 0,
+    "merged_candidates": 0
+  },
+  "warnings": [],
+  "filtered": [],
+  "previous_findings_resolved": [
+    {
+      "id": "services-inspection-auto-adoption-1",
+      "target_pages": ["services/inspection/auto-adoption.md"],
+      "fix": "Updated 适用条件 to state filter is run_mode ∈ {scheduled, burst}; added src/atticus/infra/report_store.py#find_auto_adoption_candidates as a source; cross-link to specs/burst-inspection."
+    },
+    {
+      "id": "inspection-trial-vs-prod-auto-adoption-1",
+      "target_pages": ["specs/inspection-trial-vs-prod-auto-adoption.md"],
+      "fix": "Reframed Invariant from 'run_mode 二分' to 'run_mode 三态、试跑边界二分' (manual vs not-manual); explicitly state burst joins scheduled in baseline + auto-adoption candidate filter; corrected sample-insufficiency threshold from '< 3' to '< maxSampleCount, default 10'; added specs/burst-inspection/sketch.md as a source."
+    }
+  ]
+}

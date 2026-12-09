@@ -1,0 +1,7 @@
+node_modules
+src/.max
+src/.max-*
+/dist
+.idea
+.bundless
+.webcomponent

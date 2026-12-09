@@ -1,0 +1,30 @@
+page_types: [tech-doc, term, flow, rule, metric]
+output_language: zh-CN
+checkpoint_path: .wiki/checkpoint.json
+
+sources:
+  # Backend agent system. Explored by topic via the hint instead of file-by-file,
+  # so only high-value architecture / agent-loop / tool-pipeline knowledge becomes pages.
+  - id: code
+    paths:
+      - src/atticus/**
+    explore-hint: code-explore-hint.md
+
+ingest_ignore:
+  - specs/.active
+  - "**/*.json"
+  - "**/.env"
+  - "**/__pycache__/**"
+  - "**/*.pyc"
+  - tests/**
+  - "**/tests/**"
+  - frontend/**
+  - "*.log"
+  - "*.log.*"
+  - logs/**
+  - tmp/**
+  - .worktree/**
+  - .worktrees/**
+  - .venv/**
+  - dist/**
+  - node_modules/**

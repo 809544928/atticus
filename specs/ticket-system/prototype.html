@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Atticus · 工单管理 — 设计原型</title>
+<style>
+/* ============================================================
+   设计 token —— 完全对齐 frontend/src/global.less
+   --color-verify 为状态机扩展(在现有语义色基础上派生)
+   ============================================================ */
+:root{
+  --color-primary:#6C5CE7;        --color-primary-hover:#5A4BD1;
+  --color-primary-light:rgba(108,92,231,.08);
+  --color-black:#1D1D1F;          --color-white:#FFFFFF;
+  --color-sidebar:#F8F8F9;        --color-off-white:#F5F5F5;
+  --color-gray:#8A8A8E;           --color-gray-light:#E5E5EA;
+  --color-success:#34C759;        --color-warning:#FF9500;
+  --color-error:#FF3B30;          --color-info:#007AFF;
+  --color-verify:#00B4A6;
+
+  --text-xs:12px; --text-sm:14px; --text-base:15px;
+  --text-lg:17px; --text-xl:20px; --text-2xl:24px; --text-3xl:32px;
+  --space-xs:6px; --space-sm:8px; --space-md:12px; --space-lg:16px;
+  --space-xl:24px; --space-2xl:32px; --space-3xl:48px;
+  --radius-sm:6px; --radius-md:10px; --radius-lg:16px; --radius-xl:20px;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:0 2px 8px rgba(0,0,0,.06);
+  --shadow-lg:0 4px 16px rgba(0,0,0,.08);
+  --shadow-xl:0 12px 40px rgba(29,29,31,.16);
+  --font-sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Segoe UI','Helvetica Neue',sans-serif;
+  --font-mono:'SF Mono','Monaco','Menlo','Consolas',monospace;
+  --sidebar-width:240px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--font-sans);color:var(--color-black);background:var(--color-white);font-size:var(--text-base);-webkit-font-smoothing:antialiased;overflow:hidden}
+
+/* 状态色板 */
+.s-analysis{--s:var(--color-info)}
+.s-confirm {--s:var(--color-warning)}
+.s-verify  {--s:var(--color-verify)}
+.s-closed  {--s:var(--color-success)}
+
+.app{display:flex;height:100vh}
+
+/* ===== 左侧菜单(还原现有侧栏) ===== */
+.sidebar{width:var(--sidebar-width);flex:none;background:var(--color-sidebar);border-right:1px solid var(--color-gray-light);display:flex;flex-direction:column;padding:var(--space-lg) var(--space-md)}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 10px 18px}
+.brand .logo{width:30px;height:30px;border-radius:9px;flex:none;background:linear-gradient(135deg,var(--color-primary),#8B7BF0);display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;box-shadow:0 4px 12px rgba(108,92,231,.35)}
+.brand b{font-size:var(--text-lg);letter-spacing:.2px}
+.brand .ver{font-size:11px;color:var(--color-gray);margin-left:2px;font-family:var(--font-mono)}
+.nav{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.nav a{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:9px;cursor:pointer;color:#3a3a3c;text-decoration:none;font-size:var(--text-sm);transition:background .15s,color .15s}
+.nav a .ic{width:18px;height:18px;flex:none;opacity:.72;display:flex;align-items:center;justify-content:center}
+.nav a .ic svg{width:17px;height:17px;display:block}
+.nav a:hover{background:rgba(0,0,0,.04)}
+.nav a.active{background:var(--color-primary);color:#fff;font-weight:600;box-shadow:0 6px 16px rgba(108,92,231,.28)}
+.nav a.active .ic{opacity:1}
+
+/* ===== 内容区 ===== */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--color-white)}
+
+/* 顶部标题 + KPI(KPI 即一级状态筛选) */
+.topbar{padding:var(--space-xl) var(--space-2xl) var(--space-md)}
+.topbar .h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.topbar h1{font-size:var(--text-2xl);font-weight:700;letter-spacing:-.3px}
+.topbar .sub{color:var(--color-gray);font-size:var(--text-sm);margin-top:3px}
+.btn{border:none;cursor:pointer;font-family:inherit;font-size:var(--text-sm);border-radius:var(--radius-sm);padding:9px 16px;font-weight:600;display:inline-flex;align-items:center;gap:7px;transition:all .16s;white-space:nowrap}
+.btn-primary{background:var(--color-primary);color:#fff;box-shadow:0 4px 12px rgba(108,92,231,.28)}
+.btn-primary:hover{background:var(--color-primary-hover);transform:translateY(-1px);box-shadow:0 6px 18px rgba(108,92,231,.36)}
+.btn-ghost{background:var(--color-off-white);color:var(--color-black)}
+.btn-ghost:hover{background:var(--color-gray-light)}
+.btn-line{background:#fff;border:1px solid var(--color-gray-light);color:var(--color-black)}
+.btn-line:hover{border-color:var(--color-primary);color:var(--color-primary)}
+.btn-sm{padding:6px 12px;font-size:13px}
+
+.kpis{display:flex;gap:var(--space-sm);margin-top:var(--space-lg);flex-wrap:wrap}
+.kpi{flex:1;min-width:150px;border:1px solid var(--color-gray-light);border-radius:var(--radius-md);padding:12px 16px;background:#fff;position:relative;overflow:hidden;cursor:pointer;transition:all .18s}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--s,var(--color-gray-light))}
+.kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.kpi.sel{border-color:var(--s,var(--color-primary));background:color-mix(in srgb,var(--s,var(--color-primary)) 6%,#fff)}
+.kpi .n{font-size:24px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.kpi .l{display:flex;align-items:center;gap:7px;margin-top:7px;color:var(--color-gray);font-size:var(--text-xs)}
+.kpi .dot{width:7px;height:7px;border-radius:50%;background:var(--s,var(--color-gray))}
+
+/* ===== 强化筛选栏 ===== */
+.filters{padding:var(--space-md) var(--space-2xl);border-top:1px solid var(--color-gray-light);border-bottom:1px solid var(--color-gray-light);background:var(--color-sidebar)}
+.frow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.frow+.frow{margin-top:10px}
+/* 搜索框(主) */
+.search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--color-gray-light);border-radius:var(--radius-sm);padding:8px 12px;flex:1;min-width:300px;transition:all .15s}
+.search:focus-within{border-color:var(--color-primary);box-shadow:0 0 0 3px var(--color-primary-light)}
+.search input{border:none;background:none;outline:none;font-family:inherit;font-size:var(--text-sm);width:100%}
+.search .scope{font-size:11px;color:var(--color-gray);font-family:var(--font-mono);background:var(--color-off-white);padding:2px 8px;border-radius:4px;white-space:nowrap}
+/* 下拉筛选 */
+.fsel{position:relative}
+.fsel>button{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--color-gray-light);border-radius:var(--radius-sm);padding:8px 12px;font-family:inherit;font-size:var(--text-sm);cursor:pointer;color:#3a3a3c;transition:all .15s}
+.fsel>button:hover{border-color:var(--color-primary)}
+.fsel>button.has{border-color:var(--color-primary);color:var(--color-primary);background:var(--color-primary-light);font-weight:600}
+.fsel>button .cap{font-size:11px;color:var(--color-gray)}
+.fsel>button.has .cap{color:var(--color-primary)}
+.fsel>button .arr{font-size:10px;opacity:.5}
+/* 快捷标签 */
+.quick{display:flex;align-items:center;gap:6px}
+.chip{font-size:13px;padding:6px 13px;border-radius:20px;border:1px solid var(--color-gray-light);background:#fff;cursor:pointer;font-weight:500;color:#48484a;transition:all .15s;display:flex;align-items:center;gap:6px}
+.chip:hover{border-color:var(--color-primary);color:var(--color-primary)}
+.chip.on{background:var(--color-primary);border-color:var(--color-primary);color:#fff;font-weight:600;box-shadow:0 3px 10px rgba(108,92,231,.25)}
+.chip .av{width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,#FF9500,#FF3B30);display:inline-block}
+.fdivider{width:1px;height:22px;background:var(--color-gray-light);margin:0 2px}
+.fmeta{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:13px;color:var(--color-gray)}
+.fmeta .sortby{display:flex;align-items:center;gap:6px;cursor:pointer}
+.fmeta .sortby b{color:var(--color-black)}
+.clearf{color:var(--color-primary);cursor:pointer;font-size:13px;font-weight:600}
+/* 活动筛选回显 */
+.activef{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.activef .tag{display:flex;align-items:center;gap:6px;font-size:12px;background:var(--color-primary-light);color:var(--color-primary);border-radius:20px;padding:3px 6px 3px 11px;font-weight:600}
+.activef .tag b{font-weight:700}
+.activef .tag .x{cursor:pointer;width:15px;height:15px;border-radius:50%;background:rgba(108,92,231,.18);display:grid;place-items:center;font-size:10px}
+
+/* ===== 列表(整页主体) ===== */
+.listwrap{flex:1;overflow-y:auto;padding:var(--space-md) var(--space-2xl) var(--space-2xl)}
+.thead{display:grid;grid-template-columns:78px 1fr 130px 120px 150px 130px 96px;gap:14px;padding:8px 18px;font-size:12px;color:var(--color-gray);font-weight:600;position:sticky;top:0;background:var(--color-white);z-index:5}
+.thead .sortable{cursor:pointer;display:flex;align-items:center;gap:4px}
+.thead .sortable:hover{color:var(--color-primary)}
+
+.trow{display:grid;grid-template-columns:78px 1fr 130px 120px 150px 130px 96px;gap:14px;align-items:center;background:#fff;border:1px solid var(--color-gray-light);border-radius:var(--radius-md);padding:14px 18px;margin-bottom:8px;cursor:pointer;position:relative;overflow:hidden;transition:all .16s;animation:rise .4s ease backwards}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.trow::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--s)}
+.trow:hover{box-shadow:var(--shadow-md);border-color:color-mix(in srgb,var(--s) 45%,var(--color-gray-light));transform:translateX(2px)}
+.trow.active{border-color:var(--s);box-shadow:0 0 0 3px color-mix(in srgb,var(--s) 16%,transparent),var(--shadow-md)}
+/* 列1 优先级 */
+.prio{font-size:11px;font-weight:800;font-family:var(--font-mono);padding:3px 9px;border-radius:5px;letter-spacing:.3px;width:fit-content}
+.prio.p0{background:rgba(255,59,48,.12);color:var(--color-error)}
+.prio.p1{background:rgba(255,149,0,.14);color:var(--color-warning)}
+.prio.p2{background:rgba(0,122,255,.12);color:var(--color-info)}
+.prio.p3{background:var(--color-off-white);color:var(--color-gray)}
+/* 列2 标题+副信息 */
+.tmain .tt{font-size:var(--text-base);font-weight:600;line-height:1.4;margin-bottom:5px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.tmain .sub{display:flex;align-items:center;gap:10px;color:var(--color-gray);font-size:12px}
+.tmain .sub .id{font-family:var(--font-mono)}
+.tmain .sub .src{font-family:var(--font-mono);background:var(--color-off-white);padding:1px 7px;border-radius:4px;color:#48484a}
+.tmain .sub .tag-mini{font-size:11px;background:var(--color-primary-light);color:var(--color-primary);padding:1px 7px;border-radius:4px;font-weight:600}
+/* 列3 状态 */
+.stag{font-size:12px;font-weight:700;padding:4px 11px;border-radius:20px;display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--s) 12%,#fff);color:var(--s);width:fit-content}
+.stag .d{width:6px;height:6px;border-radius:50%;background:var(--s)}
+.trow.s-analysis .stag .d,.trow.s-confirm .stag .d{animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--s) 50%,transparent)}50%{box-shadow:0 0 0 5px transparent}}
+/* 列3b 验证 mini 进度(仅 verify 行) */
+.vmini{display:flex;gap:3px;margin-top:6px}
+.vmini i{width:14px;height:4px;border-radius:3px;background:var(--color-gray-light)}
+.vmini i.pass{background:var(--color-verify)}
+/* 列4 负责人 */
+.owner{display:flex;align-items:center;gap:8px;font-size:13px;color:#3a3a3c}
+.owner .av{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700;flex:none}
+.owner.me .av{outline:2px solid var(--color-primary);outline-offset:1px}
+.owner .me-tag{font-size:10px;color:var(--color-primary);font-weight:700}
+/* 列5 接收组 */
+.grp{font-family:var(--font-mono);font-size:12px;color:#48484a;background:var(--color-off-white);padding:3px 9px;border-radius:5px;width:fit-content}
+/* 列6 时间 */
+.tm{font-size:13px;color:#48484a}.tm small{display:block;color:var(--color-gray);font-size:11px;font-family:var(--font-mono);margin-top:2px}
+/* 列7 操作 */
+.rowact{display:flex;justify-content:flex-end;gap:6px}
+.iconbtn{width:30px;height:30px;border-radius:8px;border:1px solid var(--color-gray-light);background:#fff;cursor:pointer;display:grid;place-items:center;font-size:14px;transition:all .15s;color:#48484a}
+.iconbtn:hover{border-color:var(--color-primary);color:var(--color-primary);background:var(--color-primary-light)}
+.iconbtn.cta{border-color:var(--color-warning);color:var(--color-warning);background:rgba(255,149,0,.08)}
+
+/* 分页 */
+.pager{display:flex;align-items:center;justify-content:space-between;padding:8px 4px;margin-top:6px}
+.pager .info{color:var(--color-gray);font-size:13px}
+.pager .pages{display:flex;gap:5px}
+.pager .pages button{min-width:32px;height:32px;border:1px solid var(--color-gray-light);background:#fff;border-radius:7px;cursor:pointer;font-family:inherit;font-size:13px;color:#48484a}
+.pager .pages button.on{background:var(--color-primary);border-color:var(--color-primary);color:#fff;font-weight:700}
+
+/* ===== 详情抽屉 ===== */
+.scrim{position:fixed;inset:0;background:rgba(29,29,31,.35);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:720px;max-width:94vw;background:#fff;box-shadow:var(--shadow-xl);transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:41;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.dh{padding:var(--space-xl) var(--space-xl) 0;flex:none}
+.dh .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.dh .crumb{font-family:var(--font-mono);font-size:var(--text-xs);color:var(--color-gray);margin-bottom:8px}
+.dh h2{font-size:var(--text-lg);font-weight:700;line-height:1.4;display:flex;gap:9px;align-items:flex-start}
+.dh .x{border:none;background:var(--color-off-white);width:32px;height:32px;border-radius:9px;cursor:pointer;font-size:16px;color:var(--color-gray);flex:none}
+.dh .x:hover{background:var(--color-gray-light)}
+.dmeta{display:flex;flex-wrap:wrap;gap:18px;margin:14px 0 2px;font-size:13px}
+.dmeta div{color:var(--color-gray)}.dmeta b{color:var(--color-black);font-weight:600;margin-left:5px}.dmeta .mono{font-family:var(--font-mono);font-size:12px}
+
+/* 抽屉内进度条 */
+.pipeline{display:flex;align-items:center;margin:18px 0 2px;padding:16px 14px;background:linear-gradient(180deg,#fff,var(--color-sidebar));border:1px solid var(--color-gray-light);border-radius:var(--radius-md)}
+.step{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative}
+.step .knob{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12px;background:#fff;border:2px solid var(--color-gray-light);color:var(--color-gray);z-index:2;transition:all .3s}
+.step .cap{font-size:11px;color:var(--color-gray);font-weight:600;white-space:nowrap}
+.step .cap small{display:block;font-weight:400;font-family:var(--font-mono);opacity:.7;font-size:10px;margin-top:1px}
+.connector{position:absolute;top:15px;left:50%;width:100%;height:3px;background:var(--color-gray-light);z-index:1}
+.connector i{display:block;height:100%;width:0;background:var(--clr,var(--color-success));transition:width .6s}
+.step.done .knob{background:var(--sc);border-color:var(--sc);color:#fff}
+.step.done .cap{color:var(--color-black)}
+.step.cur .knob{border-color:var(--sc);color:var(--sc);box-shadow:0 0 0 5px color-mix(in srgb,var(--sc) 18%,transparent);animation:pulse2 1.8s infinite}
+@keyframes pulse2{0%,100%{box-shadow:0 0 0 5px color-mix(in srgb,var(--sc) 18%,transparent)}50%{box-shadow:0 0 0 9px transparent}}
+.step.cur .cap{color:var(--sc)}
+
+/* 常驻操作区(进度条正下方,点开即见) */
+.actzone{margin:14px var(--space-xl) 0;flex:none;border:1px solid var(--color-gray-light);border-radius:var(--radius-md);overflow:hidden}
+.actzone .az-head{display:flex;align-items:center;gap:9px;padding:11px 16px;background:linear-gradient(180deg,color-mix(in srgb,var(--color-warning) 7%,#fff),#fff);border-bottom:1px solid var(--color-gray-light)}
+.actzone .az-head .ttl{font-size:var(--text-sm);font-weight:700}
+.actzone .az-head .hint{font-size:12px;color:var(--color-gray);margin-left:auto}
+.actzone .az-body{padding:14px 16px}
+.actzone textarea{width:100%;border:1px solid var(--color-gray-light);border-radius:var(--radius-sm);padding:9px 12px;font-family:inherit;font-size:13px;resize:vertical;min-height:52px;outline:none;margin-bottom:11px;transition:border .15s}
+.actzone textarea:focus{border-color:var(--color-primary)}
+.actbtns{display:flex;gap:9px;flex-wrap:wrap}
+.btn-danger-ghost{background:rgba(255,59,48,.07);color:var(--color-error)}
+.btn-danger-ghost:hover{background:rgba(255,59,48,.13)}
+/* 验证态:进度 + 操作并排 */
+.az-verify{display:grid;grid-template-columns:1fr 248px;gap:16px;align-items:center}
+.verify-card{background:linear-gradient(180deg,color-mix(in srgb,var(--color-verify) 7%,#fff),#fff);border:1px solid color-mix(in srgb,var(--color-verify) 30%,var(--color-gray-light));border-radius:var(--radius-md);padding:14px 16px}
+.verify-card .lab{font-size:12px;color:var(--color-gray);font-weight:600}
+.verify-card .big{font-size:22px;font-weight:800;color:var(--color-verify);font-variant-numeric:tabular-nums;margin:3px 0 10px}
+.vbar{height:8px;border-radius:20px;display:flex;gap:3px}
+.vbar i{flex:1;background:var(--color-gray-light);border-radius:20px;transition:background .4s}
+.vbar i.pass{background:var(--color-verify)}
+.vmeta2{display:flex;justify-content:space-between;margin-top:9px;font-size:12px;color:var(--color-gray)}.vmeta2 b{color:var(--color-black)}
+
+.tabs{display:flex;gap:22px;margin:16px var(--space-xl) 0;border-bottom:1px solid var(--color-gray-light);flex:none}
+.tabs button{border:none;background:none;cursor:pointer;font-family:inherit;font-size:var(--text-sm);font-weight:600;color:var(--color-gray);padding:11px 0;position:relative}
+.tabs button.on{color:var(--color-primary)}
+.tabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2.5px;background:var(--color-primary);border-radius:3px}
+.dbody{flex:1;overflow-y:auto;padding:var(--space-xl)}
+.pane{display:none}.pane.on{display:block;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.report{position:relative;background:var(--color-off-white);border-radius:var(--radius-md);padding:22px 24px}
+/* 报告全屏按钮 */
+.report .fs-btn{position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:6px;border:1px solid var(--color-gray-light);background:#fff;border-radius:var(--radius-sm);padding:5px 11px;font-family:inherit;font-size:12px;font-weight:600;color:#48484a;cursor:pointer;transition:all .15s;z-index:2}
+.report .fs-btn:hover{border-color:var(--color-primary);color:var(--color-primary);box-shadow:var(--shadow-sm)}
+.report .fs-btn svg{width:13px;height:13px}
+/* 全屏阅读层 */
+.fsmask{position:fixed;inset:0;background:rgba(29,29,31,.55);backdrop-filter:blur(4px);display:none;z-index:60;animation:fade .2s}
+.fsmask.on{display:block}
+.fsview{position:fixed;top:3vh;left:50%;transform:translateX(-50%);width:min(900px,92vw);height:94vh;background:#fff;border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);display:flex;flex-direction:column;overflow:hidden;animation:pop .26s cubic-bezier(.2,.8,.3,1.2)}
+.fsview .fs-top{display:flex;align-items:center;gap:12px;padding:18px 26px;border-bottom:1px solid var(--color-gray-light);flex:none}
+.fsview .fs-top .pj{font-family:var(--font-mono);font-size:12px;color:var(--color-gray)}
+.fsview .fs-top h2{font-size:var(--text-base);font-weight:700;line-height:1.4;flex:1;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.fsview .fs-top .x{border:none;background:var(--color-off-white);width:32px;height:32px;border-radius:9px;cursor:pointer;font-size:16px;color:var(--color-gray);flex:none}
+.fsview .fs-top .x:hover{background:var(--color-gray-light)}
+.fsview .fs-scroll{flex:1;overflow-y:auto;padding:32px 48px 56px}
+.fsview .report{background:none;padding:0;max-width:760px;margin:0 auto}
+.fsview .report .fs-btn{display:none}
+.report h3{font-size:var(--text-base);margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.report h3::before{content:"";width:4px;height:16px;background:var(--color-primary);border-radius:3px}
+.report .lead{color:#48484a;line-height:1.7;font-size:var(--text-sm);margin:12px 0}
+.report h4{font-size:var(--text-sm);margin:16px 0 6px}
+.report ul{margin:6px 0 6px 18px;color:#3a3a3c;line-height:1.8;font-size:var(--text-sm)}
+.report code{font-family:var(--font-mono);background:#fff;border:1px solid var(--color-gray-light);padding:1px 6px;border-radius:4px;font-size:12px;color:var(--color-primary-hover)}
+.report .codeblk{background:#1e1e2e;color:#d4d4e8;font-family:var(--font-mono);font-size:12px;padding:13px 15px;border-radius:8px;margin:10px 0;line-height:1.6;overflow-x:auto}
+.report .codeblk .k{color:#c792ea}.report .codeblk .s{color:#c3e88d}.report .codeblk .c{color:#676e95}.report .codeblk .n{color:#f78c6c}
+.report p{color:#3a3a3c;line-height:1.75;font-size:var(--text-sm);margin:10px 0}
+.report ol{margin:6px 0 6px 20px;color:#3a3a3c;line-height:1.85;font-size:var(--text-sm)}
+.report blockquote{margin:12px 0;padding:10px 16px;border-left:3px solid var(--color-primary);background:var(--color-primary-light);border-radius:0 var(--radius-sm) var(--radius-sm) 0;color:#48484a;font-size:13px;line-height:1.7}
+.report table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px;background:#fff;border-radius:var(--radius-sm);overflow:hidden;box-shadow:var(--shadow-sm)}
+.report th{background:var(--color-primary-light);color:var(--color-primary-hover);text-align:left;padding:9px 12px;font-weight:700;font-size:12px}
+.report td{padding:9px 12px;border-top:1px solid var(--color-gray-light);color:#3a3a3c}
+.report td .mono,.report th .mono{font-family:var(--font-mono);font-size:12px}
+.report hr{border:none;border-top:1px solid var(--color-gray-light);margin:22px 0}
+.report .sev{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:4px;font-family:var(--font-mono)}
+.report .sev.hi{background:rgba(255,59,48,.12);color:var(--color-error)}
+.report .sev.mid{background:rgba(255,149,0,.14);color:var(--color-warning)}
+.report .sev.lo{background:rgba(52,199,89,.14);color:var(--color-success)}
+.report h3.mt{margin-top:26px}
+.confbox{display:flex;gap:10px;align-items:center;margin-top:16px;padding:11px 14px;background:rgba(52,199,89,.08);border:1px solid rgba(52,199,89,.3);border-radius:var(--radius-sm);font-size:13px}
+
+.timeline{position:relative;padding-left:26px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--color-gray-light)}
+.tl{position:relative;padding-bottom:20px}
+.tl .knob{position:absolute;left:-25px;top:1px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid var(--ec,var(--color-gray-light));z-index:2}
+.tl .knob i{width:7px;height:7px;border-radius:50%;background:var(--ec,var(--color-gray))}
+.tl .when{font-size:12px;color:var(--color-gray);font-family:var(--font-mono)}
+.tl .what{font-size:var(--text-sm);margin-top:3px;line-height:1.5}
+.tl .who{font-size:12px;color:var(--color-gray);margin-top:2px}
+.tl .pill{display:inline-block;font-size:10px;font-weight:700;padding:1px 8px;border-radius:20px;margin-right:6px;font-family:var(--font-mono)}
+
+.actcard{border:1px solid var(--color-gray-light);border-radius:var(--radius-md);padding:18px 20px;margin-bottom:16px}
+.actcard h4{font-size:var(--text-sm);margin-bottom:6px}
+.actcard p{color:var(--color-gray);font-size:13px;line-height:1.6;margin-bottom:14px}
+.actcard textarea{width:100%;border:1px solid var(--color-gray-light);border-radius:var(--radius-sm);padding:10px 12px;font-family:inherit;font-size:13px;resize:vertical;min-height:70px;outline:none}
+.actcard textarea:focus{border-color:var(--color-primary)}
+.actbtns{display:flex;gap:9px;margin-top:13px;flex-wrap:wrap}
+.verify-card{background:linear-gradient(180deg,color-mix(in srgb,var(--color-verify) 7%,#fff),#fff);border:1px solid color-mix(in srgb,var(--color-verify) 30%,var(--color-gray-light));border-radius:var(--radius-md);padding:16px 18px}
+.verify-card .lab{font-size:12px;color:var(--color-gray);font-weight:600}
+.verify-card .big{font-size:24px;font-weight:800;color:var(--color-verify);font-variant-numeric:tabular-nums;margin:3px 0 12px}
+.vbar{height:8px;border-radius:20px;display:flex;gap:3px}
+.vbar i{flex:1;background:var(--color-gray-light);border-radius:20px;transition:background .4s}
+.vbar i.pass{background:var(--color-verify)}
+.vmeta2{display:flex;justify-content:space-between;margin-top:10px;font-size:12px;color:var(--color-gray)}.vmeta2 b{color:var(--color-black)}
+
+/* ===== 建单弹窗 ===== */
+.mask{position:fixed;inset:0;background:rgba(29,29,31,.4);backdrop-filter:blur(3px);display:none;place-items:center;z-index:50;animation:fade .2s}
+.mask.on{display:grid}
+.modal{width:560px;max-height:86vh;overflow-y:auto;background:#fff;border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);animation:pop .26s cubic-bezier(.2,.8,.3,1.2)}
+@keyframes pop{from{opacity:0;transform:scale(.94) translateY(10px)}to{opacity:1;transform:none}}
+.modal header{padding:20px 26px 15px;border-bottom:1px solid var(--color-gray-light);display:flex;align-items:center;justify-content:space-between}
+.modal header h3{font-size:var(--text-lg)}
+.modal header .x{cursor:pointer;color:var(--color-gray);font-size:20px;border:none;background:none}
+.modal .form{padding:20px 26px}
+.fg{margin-bottom:17px}
+.fg label{display:block;font-size:var(--text-sm);font-weight:600;margin-bottom:7px}
+.fg label .req{color:var(--color-error)}
+.fg input,.fg textarea,.fg select{width:100%;border:1px solid var(--color-gray-light);border-radius:var(--radius-sm);padding:10px 13px;font-family:inherit;font-size:var(--text-sm);outline:none}
+.fg input:focus,.fg textarea:focus,.fg select:focus{border-color:var(--color-primary)}
+.fg textarea{resize:vertical;min-height:84px}
+.prio-pick{display:flex;gap:8px}
+.prio-pick button{flex:1;border:1px solid var(--color-gray-light);background:#fff;border-radius:var(--radius-sm);padding:9px;cursor:pointer;font-family:var(--font-mono);font-weight:800;font-size:13px;color:var(--color-gray)}
+.prio-pick button.on.p0{border-color:var(--color-error);background:rgba(255,59,48,.1);color:var(--color-error)}
+.prio-pick button.on.p1{border-color:var(--color-warning);background:rgba(255,149,0,.12);color:var(--color-warning)}
+.prio-pick button.on.p2{border-color:var(--color-info);background:rgba(0,122,255,.1);color:var(--color-info)}
+.prio-pick button.on.p3{border-color:var(--color-primary);background:var(--color-primary-light);color:var(--color-primary)}
+.modal footer{padding:15px 26px;border-top:1px solid var(--color-gray-light);display:flex;justify-content:flex-end;gap:10px}
+
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#d4d4d8;border-radius:20px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#b8b8bd;background-clip:padding-box}
+.note{position:fixed;bottom:14px;left:calc(50% + 120px);transform:translateX(-50%);background:var(--color-black);color:#fff;font-size:12px;padding:8px 16px;border-radius:20px;opacity:.86;z-index:30;font-family:var(--font-mono)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 左侧菜单 -->
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">A</div><div><b>Atticus</b><span class="ver"> ops</span></div></div>
+    <nav class="nav">
+      <a><span class="ic"><svg viewBox="64 64 896 896" fill="currentColor"><path d="M464 512a48 48 0 1096 0 48 48 0 10-96 0zm200 0a48 48 0 1096 0 48 48 0 10-96 0zm-400 0a48 48 0 1096 0 48 48 0 10-96 0zm661.2-173.6c-22.6-53.7-55-101.9-96.3-143.3a444.35 444.35 0 00-143.3-96.3C630.6 75.7 572.2 64 512 64h-2c-60.6.3-119.3 12.3-174.5 35.9a445.35 445.35 0 00-142 96.5c-40.9 41.3-73 89.3-95.2 142.8-23 55.4-34.6 114.3-34.3 174.9A449.4 449.4 0 00112 714v152a46 46 0 0046 46h152.1A449.4 449.4 0 00510 960h2.1c59.9 0 118-11.6 172.7-34.3a444.48 444.48 0 00142.8-95.2c41.3-40.9 73.8-88.7 96.5-142 23.6-55.2 35.6-113.9 35.9-174.5.3-60.9-11.5-120-34.6-175.6zm-87 318.2a373.83 373.83 0 01-80.8 119.8 375.95 375.95 0 01-119.8 81C534.4 856.6 484 866 433.9 866c-30.5 0-60.2-3.4-89.4-10.3l-19.1-4.5-16.5 10.5c-39.7 25.2-83.4 43.2-129.6 53.4l16-77.8 4.5-21.8-12.6-18.5C97.1 711.6 64 651.6 64 583.9c0-50 9.4-100.4 27.6-147 16.7-43.6 41.7-83.1 74.4-117.7l79-77.6c34.5-32.6 74-57.7 117.6-74.4C434.6 192.4 485 183 535 183c52 0 101.7 10.3 148.4 30.7a376.9 376.9 0 01119.8 81c34.4 34.4 61.7 74.5 81 119.8 19.9 47 30 96.9 30 148.4 0 50.1-9.4 100.5-27.6 147z"/></svg></span> 对话</a>
+      <a><span class="ic"><svg viewBox="64 64 896 896" fill="currentColor"><path d="M864 736c0-111.6-65.4-208-160-252.9V317.3c0-15.1-5.3-29.7-15.1-41.2L536.5 95.4C530.1 87.8 521 84 511.5 84s-18.6 3.8-25 11.4L334.1 276.1a63.92 63.92 0 00-15.1 41.2v165.8C224.4 528 159 624.4 159 736h291v66.7c-23.7 13.9-39 39.6-39 67.6 0 11 8.9 20 20 20s20-9 20-20c0-22 17.9-40 40-40s40 18 40 40c0 11 8.9 20 20 20s20-9 20-20c0-28-15.3-53.7-39-67.6V736h291zM361 696c10.6-89.9 86.9-160 178-160 91.2 0 167.5 70.1 178 160H361zm151-538l101 120H411l101-120z"/></svg></span> agent广场</a>
+      <a><span class="ic"><svg viewBox="64 64 896 896" fill="currentColor"><path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372 0-89 31.3-170.8 83.5-234.8l52.8 52.8C239.6 386.1 216 446.3 216 512c0 163.4 132.6 296 296 296s296-132.6 296-296-132.6-296-296-296c-65.7 0-125.9 23.6-172.7 62.8l-52.8-52.8C351.2 171.3 433 140 522 140c205.4 0 372 166.6 372 372S717.4 884 512 884zm0-516c-79.5 0-144 64.5-144 144s64.5 144 144 144 144-64.5 144-144-64.5-144-144-144z"/></svg></span> 告警分析</a>
+      <a class="active"><span class="ic"><svg viewBox="64 64 896 896" fill="currentColor"><path d="M928 425.2c0-6.6-2.6-12.9-7.3-17.5l-110.8-110a83.99 83.99 0 00-59-24.4H601V112c0-26.5-21.5-48-48-48H139c-26.5 0-48 21.5-48 48v784c0 26.5 21.5 48 48 48h352.6c.4 0 .8.1 1.3.1.6 0 1.1 0 1.6-.1H928V425.2zM601 345h142.4l11.8 11.7H601V345zM163 832V136h366v161c0 22.1 17.9 40 40 40h175v495H163zm550-138a82 82 0 11-164 0 82 82 0 01164 0z"/></svg></span> 工单管理</a>
+      <a><span class="ic"><svg viewBox="64 64 896 896" fill="currentColor"><path d="M724 218.3V141c0-6.7-7.7-10.4-12.9-6.3L260.3 486.8a31.86 31.86 0 000 50.3l450.8 352.1c5.3 4.1 12.9.4 12.9-6.3v-77.3c0-4.9-2.3-9.6-6.1-12.6l-360-281 360-281.1c3.8-3 6.1-7.7 6.1-12.6z"/></svg></span> 自动巡检</a>
+      <a><span class="ic"><svg viewBox="64 64 896 896" fill="currentColor"><path d="M876.6 239.5c-.5-.9-1.2-1.8-2-2.5-5-5-13.1-5-18.1 0L684.2 409.3l-67.9-67.9L788.7 169c5-5 5-13.1 0-18.1-.8-.8-1.6-1.5-2.5-2-78.7-46.2-186.8-37.6-256.4 32.1-58.8 58.6-67.3 144.0-25.7 211.3L138 740c-21.7 21.7-21.7 57.4 0 79.1 21.7 21.7 57.4 21.7 79.1 0l337.4-337.5c67.3 41.7 152.7 33.2 211.5-25.5 69.6-69.6 78.2-177.7 31.6-256.6z"/></svg></span> SOP Harness</a>
+      <a><span class="ic"><svg viewBox="64 64 896 896" fill="currentColor"><path d="M924.8 385.6a446.7 446.7 0 00-96-142.4 446.7 446.7 0 00-142.4-96C631.1 123.8 572.5 112 512 112s-119.1 11.8-174.4 35.2a446.7 446.7 0 00-142.4 96 446.7 446.7 0 00-96 142.4C75.8 440.9 64 499.5 64 560c0 132.7 58.3 257.7 159.9 343.1l1.7 1.4c5.8 4.8 13.1 7.5 20.6 7.5h531.7c7.5 0 14.8-2.7 20.6-7.5l1.7-1.4C901.7 817.7 960 692.7 960 560c0-60.5-11.9-119.1-35.2-174.4zM761.4 836H262.6A371.12 371.12 0 01140 560c0-99.4 38.7-192.8 109-263 70.3-70.3 163.7-109 263-109 99.4 0 192.8 38.7 263 109 70.3 70.2 109 163.6 109 263 0 105.6-44.5 205.5-122.6 276zM623.5 421.5a8.03 8.03 0 00-11.3 0L527.7 506c-18.7-5-39.4-.2-54.1 14.5a55.95 55.95 0 000 79.2 55.95 55.95 0 0079.2 0 55.87 55.87 0 0014.5-54.1l84.5-84.5c3.1-3.1 3.1-8.2 0-11.3l-28.3-28.3zM490 320h44c4.4 0 8-3.6 8-8v-80c0-4.4-3.6-8-8-8h-44c-4.4 0-8 3.6-8 8v80c0 4.4 3.6 8 8 8zm260 218v44c0 4.4 3.6 8 8 8h80c4.4 0 8-3.6 8-8v-44c0-4.4-3.6-8-8-8h-80c-4.4 0-8 3.6-8 8zm-308 0v44c0 4.4 3.6 8 8 8h44V538h-44c-4.4 0-8 0-8 0zM174 538v44c0 4.4 3.6 8 8 8h80c4.4 0 8-3.6 8-8v-44c0-4.4-3.6-8-8-8h-80c-4.4 0-8 3.6-8 8z"/></svg></span> 监控统计</a>
+      <a><span class="ic"><svg viewBox="64 64 896 896" fill="currentColor"><path d="M866.9 169.9L527.1 54.1C523 52.7 517.5 52 512 52s-11 .7-15.1 2.1L157.1 169.9c-8.3 2.8-15.1 12.4-15.1 21.2v482.4c0 8.8 5.7 20.4 12.6 25.9L499.3 968c3.5 2.7 8 4.1 12.6 4.1s9.2-1.4 12.6-4.1l344.7-268.6c6.9-5.4 12.6-17 12.6-25.9V191.1c.2-8.8-6.6-18.3-14.9-21.2zM810 654.3L512 886.5 214 654.3V226.7l298-101.6 298 101.6v427.6zm-405.8-201c-3-4.1-7.8-6.6-13-6.6H336c-6.5 0-10.3 7.4-6.5 12.7l126.4 174a16.1 16.1 0 0026 0l212.6-292.7c3.8-5.3 0-12.7-6.5-12.7h-55.2c-5.1 0-10 2.5-13 6.6L468.9 542.4l-64.7-89.1z"/></svg></span> 管控操作台</a>
+      <a><span class="ic"><svg viewBox="64 64 896 896" fill="currentColor"><path d="M512 472a40 40 0 1080 0 40 40 0 10-80 0zm367 352.9L696.3 352V178H768v-68H256v68h71.7v174L145 824.9c-2.8 7.4-4.3 15.2-4.3 23.1 0 35.3 28.7 64 64 64h614.6c7.9 0 15.7-1.5 23.1-4.3 33-12.7 49.4-49.8 36.6-82.8zM200.4 836l176.5-460.7V178h270.2v197.3L823.6 836H200.4z"/></svg></span> 评测中心</a>
+    </nav>
+  </aside>
+
+  <!-- 工单系统主体 -->
+  <div class="main">
+
+    <!-- 标题 + KPI(一级状态筛选) -->
+    <div class="topbar">
+      <div class="h">
+        <div>
+          <h1>工单管理</h1>
+          <div class="sub">共 <b>1,284</b> 张工单 · 创建 → 分析 → 确认 → 验证 → 关闭</div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal()">＋ 新建工单</button>
+      </div>
+      <div class="kpis">
+        <div class="kpi" data-s="" onclick="kpi(this)"><div class="n">1,284</div><div class="l"><span class="dot" style="background:var(--color-primary)"></span>全部工单</div></div>
+        <div class="kpi s-analysis" onclick="kpi(this)"><div class="n">37</div><div class="l"><span class="dot"></span>待分析</div></div>
+        <div class="kpi s-confirm sel" onclick="kpi(this)"><div class="n">58</div><div class="l"><span class="dot"></span>待确认</div></div>
+        <div class="kpi s-verify" onclick="kpi(this)"><div class="n">21</div><div class="l"><span class="dot"></span>验证中</div></div>
+        <div class="kpi s-closed" onclick="kpi(this)"><div class="n">1,168</div><div class="l"><span class="dot"></span>已关闭</div></div>
+      </div>
+    </div>
+
+    <!-- ===== 强化筛选栏 ===== -->
+    <div class="filters">
+      <!-- 第一行:搜索 + 维度下拉 -->
+      <div class="frow">
+        <div class="search">
+          <span>🔍</span>
+          <input placeholder="搜索标题 / ticketId / source / 描述关键词…" />
+          <span class="scope">标题+ID+来源</span>
+        </div>
+        <div class="fsel"><button class="has" onclick="toggleSel(this)"><span class="cap">优先级</span> P0·P1 <span class="arr">▾</span></button></div>
+        <div class="fsel"><button onclick="toggleSel(this)"><span class="cap">来源</span> 全部来源 <span class="arr">▾</span></button></div>
+        <div class="fsel"><button onclick="toggleSel(this)"><span class="cap">接收组</span> 全部 <span class="arr">▾</span></button></div>
+        <div class="fsel"><button onclick="toggleSel(this)"><span class="cap">时间</span> 近 7 天 <span class="arr">▾</span></button></div>
+      </div>
+      <!-- 第二行:快捷范围 + 排序 -->
+      <div class="frow">
+        <div class="quick">
+          <button class="chip on"><span class="av"></span>只看我的</button>
+          <button class="chip">我创建的</button>
+          <button class="chip">我的接收组</button>
+          <button class="chip" style="color:var(--color-error)">🔥 P0 未关闭</button>
+          <button class="chip">⏳ 停留 &gt; 1 天</button>
+        </div>
+        <div class="fmeta">
+          <div class="activef">
+            <span class="tag">优先级 <b>P0,P1</b><span class="x">✕</span></span>
+            <span class="tag">范围 <b>只看我的</b><span class="x">✕</span></span>
+          </div>
+          <span class="clearf" onclick="clearFilters()">清空筛选</span>
+          <div class="fdivider"></div>
+          <div class="sortby">排序 <b>最新创建 ▾</b></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 工单列表(整页) ===== -->
+    <div class="listwrap">
+      <div class="thead">
+        <div>优先级</div>
+        <div>工单</div>
+        <div>状态</div>
+        <div>负责人</div>
+        <div>接收组</div>
+        <div class="sortable">更新时间 ▾</div>
+        <div style="text-align:right">操作</div>
+      </div>
+
+      <!-- 行 1 -->
+      <div class="trow s-confirm" style="animation-delay:.02s" onclick="openDrawer()">
+        <div><span class="prio p0">P0</span></div>
+        <div class="tmain">
+          <div class="tt">支付网关 5xx 错误率突增至 8.2%，疑似上游证书过期</div>
+          <div class="sub"><span class="id">tic-3F9A2</span><span class="src">pay-gateway</span><span class="tag-mini">证书</span></div>
+        </div>
+        <div><span class="stag"><span class="d"></span>待确认</span></div>
+        <div><div class="owner me"><span class="av" style="background:linear-gradient(135deg,#6C5CE7,#8B7BF0)">我</span><div>张三<span class="me-tag"> · 我</span></div></div></div>
+        <div><span class="grp">wechat:ops-pay</span></div>
+        <div class="tm">2 分钟前<small>14:03:05</small></div>
+        <div class="rowact"><button class="iconbtn cta" title="确认" onclick="event.stopPropagation();openDrawer()">✓</button><button class="iconbtn" title="详情">›</button></div>
+      </div>
+
+      <!-- 行 2 -->
+      <div class="trow s-analysis" style="animation-delay:.05s" onclick="openDrawer()">
+        <div><span class="prio p1">P1</span></div>
+        <div class="tmain">
+          <div class="tt">风控决策服务 P99 延迟超 1.2s，触发自定义告警阈值</div>
+          <div class="sub"><span class="id">tic-3F981</span><span class="src">risk-engine</span></div>
+        </div>
+        <div><span class="stag"><span class="d"></span>分析中</span></div>
+        <div><div class="owner"><span class="av" style="background:#8A8A8E">—</span><div style="color:var(--color-gray)">待分配</div></div></div>
+        <div><span class="grp">wechat:risk-oncall</span></div>
+        <div class="tm">6 分钟前<small>13:59:11</small></div>
+        <div class="rowact"><button class="iconbtn" title="详情">›</button></div>
+      </div>
+
+      <!-- 行 3 verify -->
+      <div class="trow s-verify" style="animation-delay:.08s" onclick="openDrawer()">
+        <div><span class="prio p2">P2</span></div>
+        <div class="tmain">
+          <div class="tt">优惠券核销 MQ 积压 1.4w 条，消费者扩容后观察中</div>
+          <div class="sub"><span class="id">tic-3F8C0</span><span class="src">coupon-mq</span></div>
+        </div>
+        <div>
+          <span class="stag"><span class="d"></span>验证中</span>
+          <div class="vmini"><i class="pass"></i><i class="pass"></i><i></i></div>
+        </div>
+        <div><div class="owner me"><span class="av" style="background:linear-gradient(135deg,#6C5CE7,#8B7BF0)">我</span><div>张三<span class="me-tag"> · 我</span></div></div></div>
+        <div><span class="grp">wechat:mktg-ops</span></div>
+        <div class="tm">31 分钟前<small>13:34:20</small></div>
+        <div class="rowact"><button class="iconbtn" title="详情">›</button></div>
+      </div>
+
+      <!-- 行 4 -->
+      <div class="trow s-confirm" style="animation-delay:.11s" onclick="openDrawer()">
+        <div><span class="prio p1">P1</span></div>
+        <div class="tmain">
+          <div class="tt">用户中心 Redis 连接池打满，登录接口间歇 503</div>
+          <div class="sub"><span class="id">tic-3F84B</span><span class="src">user-center</span><span class="tag-mini">缓存</span></div>
+        </div>
+        <div><span class="stag"><span class="d"></span>待确认</span></div>
+        <div><div class="owner"><span class="av" style="background:linear-gradient(135deg,#FF9500,#FF3B30)">李</span><div>李四</div></div></div>
+        <div><span class="grp">wechat:user-oncall</span></div>
+        <div class="tm">44 分钟前<small>13:21:02</small></div>
+        <div class="rowact"><button class="iconbtn" title="详情">›</button></div>
+      </div>
+
+      <!-- 行 5 closed -->
+      <div class="trow s-closed" style="animation-delay:.14s" onclick="openDrawer()">
+        <div><span class="prio p3">P3</span></div>
+        <div class="tmain">
+          <div class="tt">对账批处理任务超时（误报：上游延迟发数，已自愈）</div>
+          <div class="sub"><span class="id">tic-3F7A2</span><span class="src">recon-job</span><span class="tag-mini" style="background:rgba(52,199,89,.12);color:var(--color-success)">误报</span></div>
+        </div>
+        <div><span class="stag"><span class="d"></span>已关闭</span></div>
+        <div><div class="owner"><span class="av" style="background:#34C759">王</span><div>王五</div></div></div>
+        <div><span class="grp">wechat:fin-ops</span></div>
+        <div class="tm">1 小时前<small>12:48:30</small></div>
+        <div class="rowact"><button class="iconbtn" title="详情">›</button></div>
+      </div>
+
+      <!-- 行 6 closed -->
+      <div class="trow s-closed" style="animation-delay:.17s" onclick="openDrawer()">
+        <div><span class="prio p2">P2</span></div>
+        <div class="tmain">
+          <div class="tt">网关限流配置回滚后 QPS 恢复，已自动回写 Phabricator</div>
+          <div class="sub"><span class="id">tic-3F611</span><span class="src">api-gateway</span><span class="tag-mini" style="background:rgba(52,199,89,.12);color:var(--color-success)">已回写</span></div>
+        </div>
+        <div><span class="stag"><span class="d"></span>已关闭</span></div>
+        <div><div class="owner me"><span class="av" style="background:linear-gradient(135deg,#6C5CE7,#8B7BF0)">我</span><div>张三<span class="me-tag"> · 我</span></div></div></div>
+        <div><span class="grp">wechat:ops-pay</span></div>
+        <div class="tm">2 小时前<small>11:55:10</small></div>
+        <div class="rowact"><button class="iconbtn" title="详情">›</button></div>
+      </div>
+
+      <!-- 分页 -->
+      <div class="pager">
+        <div class="info">显示 1–20 条，共 <b>63</b> 条匹配（已应用 2 个筛选）</div>
+        <div class="pages"><button>‹</button><button class="on">1</button><button>2</button><button>3</button><button>4</button><button>›</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 详情抽屉 ===== -->
+<div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+<aside class="drawer s-confirm" id="drawer">
+  <div class="dh">
+    <div class="top">
+      <div>
+        <div class="crumb">tic-3F9A2 · pay-gateway</div>
+        <h2><span class="prio p0" style="margin-top:2px">P0</span>支付网关 5xx 错误率突增至 8.2%，疑似上游证书过期</h2>
+      </div>
+      <button class="x" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="dmeta">
+      <div>状态<b style="color:var(--color-warning)">待确认</b></div>
+      <div>负责人<b>张三（我）</b></div>
+      <div>接收组<b class="mono">wechat:ops-pay</b></div>
+      <div>发生于<b class="mono">14:02:11</b></div>
+    </div>
+    <div class="pipeline">
+      <div class="step done" style="--sc:var(--color-info)"><div class="connector"><i style="width:100%;--clr:var(--color-info)"></i></div><div class="knob">✓</div><div class="cap">已分析<small>14:03</small></div></div>
+      <div class="step cur" style="--sc:var(--color-warning)"><div class="connector"><i style="width:50%;--clr:var(--color-warning)"></i></div><div class="knob">2</div><div class="cap">待确认<small>当前</small></div></div>
+      <div class="step" style="--sc:var(--color-verify)"><div class="connector"><i></i></div><div class="knob">3</div><div class="cap">待验证<small>POST CHECK</small></div></div>
+      <div class="step" style="--sc:var(--color-success)"><div class="knob">4</div><div class="cap">已关闭<small>—</small></div></div>
+    </div>
+  </div>
+
+  <!-- 常驻操作区:进度条正下方,点开工单即见 -->
+  <div class="actzone" id="actzone">
+    <div class="az-head">
+      <span style="color:var(--color-warning)">⚡</span>
+      <span class="ttl">待你确认</span>
+      <span class="hint">按 fix_plan 修复完成后点确认,工单进入待验证</span>
+    </div>
+    <div class="az-body">
+      <textarea placeholder="补充说明(可选)：如已手动执行回滚、需重点观察的指标…"></textarea>
+      <div class="actbtns">
+        <button class="btn btn-primary" onclick="goVerify()">✓ 确认已修复</button>
+        <button class="btn btn-line">↻ 重新分析</button>
+        <button class="btn btn-danger-ghost">⊘ 误报关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="on" onclick="tab(this,'p-report')">分析报告</button>
+    <button onclick="tab(this,'p-timeline')">事件流</button>
+  </div>
+
+  <div class="dbody">
+    <div class="pane on" id="p-report">
+      <div class="report" id="reportCard">
+        <button class="fs-btn" onclick="openFs()" title="全屏阅读"><svg viewBox="64 64 896 896" fill="currentColor"><path d="M290 236.4l43.9-43.9a8.01 8.01 0 00-4.7-13.6L169 160c-5.1-.6-9.5 3.7-8.9 8.9L179 329.1c.8 6.6 8.9 9.4 13.6 4.7l43.7-43.7L370 423.7c3.1 3.1 8.2 3.1 11.3 0l42.4-42.3c3.1-3.1 3.1-8.2 0-11.3L290 236.4zm352.7 187.3c3.1 3.1 8.2 3.1 11.3 0l133.7-133.6 43.7 43.7a8.01 8.01 0 0013.6-4.7L877 168.9c.6-5.1-3.7-9.5-8.9-8.9L708 179c-6.6.8-9.4 8.9-4.7 13.6l43.9 43.9L611.3 369.9c-3.1 3.1-3.1 8.2 0 11.3l31.4 42.5zM762 698.1l-43.7 43.7L584.6 608.1c-3.1-3.1-8.2-3.1-11.3 0l-42.4 42.3c-3.1 3.1-3.1 8.2 0 11.3L664.5 795l-43.9 43.9a8.01 8.01 0 004.7 13.6L785 872c5.1.6 9.5-3.7 8.9-8.9L775 702.9c-.8-6.6-8.9-9.4-13.6-4.7zm-368.3-89.8c-3.1-3.1-8.2-3.1-11.3 0L249.3 741.3l-43.7-43.7a8.01 8.01 0 00-13.6 4.7L173 862.1c-.6 5.1 3.7 9.5 8.9 8.9l160.1-19c6.6-.8 9.4-8.9 4.7-13.6l-43.9-43.9 133.7-133.6c3.1-3.1 3.1-8.2 0-11.3l-42.4-42.3z"/></svg>全屏</button>
+        <h3>结论摘要</h3>
+        <p class="lead">支付网关 <code>pay-gateway</code> 在 <code>14:02:11</code> 起 5xx 错误率由基线 0.3% 飙升至峰值 8.2%，持续约 4 分钟。综合错误日志、TLS 抓包、证书元数据与变更记录，<b>根因为上游清算服务 <code>clearing-svc</code> 在 14:00 的证书轮转将新证书签发链配置错误，导致 mTLS 握手失败</b>。影响面限于支付下单与退款两条核心链路，未波及账务与对账。建议按 fix_plan 先回滚止血、再重新签发证书，预计 5 分钟内恢复。</p>
+
+        <blockquote>📌 <b>影响评估</b>：受影响请求约 <b>12,400</b> 笔，其中下单失败 9,200 笔、退款失败 3,200 笔；已触发自定义告警 <code>pay-5xx-rate</code>（阈值 1%）。无资金损失风险，失败请求均为同步返回，未产生中间态。</blockquote>
+
+        <h3 class="mt">根因分析</h3>
+        <p>错误集中在 <code>pay-gateway</code> 与 <code>clearing-svc</code> 之间的 mTLS 双向握手环节。网关侧错误日志高频出现：</p>
+        <div class="codeblk"><span class="c">// pay-gateway error log (14:02:11 ~ 14:06:30)</span><br/>x509: <span class="s">"certificate signed by unknown authority"</span><br/>tls: <span class="s">"failed to verify certificate: x509: certificate has expired or is not yet valid"</span><br/>upstream <span class="n">clearing-svc</span>: TLS handshake error, alert <span class="n">certificate_expired (45)</span></div>
+        <p>对 14:00 证书轮转产物逐项核验后，定位到 <b>新证书的中间 CA 链缺失</b>：轮转脚本只更新了叶子证书（leaf cert），未一并更新 intermediate CA bundle，导致网关无法构建到根 CA 的完整信任链。</p>
+
+        <h4>关键证据</h4>
+        <ul>
+          <li>错误率曲线在 <code>14:02</code> 出现陡升拐点，与证书 <code>notBefore=2026-06-03T14:00:00Z</code> 的生效时刻精确对齐（误差 &lt; 30s）</li>
+          <li>对失败请求抓包，TLS alert <code>certificate_expired (45)</code> 占比 <b>96.3%</b>，<code>unknown_ca (48)</code> 占 3.1%</li>
+          <li>同集群中 <b>尚未滚动到新证书</b> 的 3 个 Pod 错误率维持基线 0.3%，构成对照组</li>
+          <li><code>openssl verify</code> 对新证书直接校验失败：<code>error 20 at 0 depth lookup: unable to get local issuer certificate</code></li>
+          <li>变更系统记录显示 14:00 有一条 <code>cert-rotation</code> 工单 <code>CHG-88102</code>，执行人为自动化任务，未走人工复核</li>
+        </ul>
+
+        <h4>排查路径（Agent 执行轨迹）</h4>
+        <ol>
+          <li>拉取 <code>pay-gateway</code> 近 30 分钟错误日志 → 识别出 TLS 关键字聚集</li>
+          <li>调用监控 MCP 查询 5xx 错误率时序 → 确认 14:02 拐点</li>
+          <li>查询证书元数据接口 → 发现 14:00 轮转事件</li>
+          <li>对新旧证书链做 <code>openssl</code> 比对 → 定位中间 CA 缺失</li>
+          <li>关联变更系统 → 锁定 <code>CHG-88102</code></li>
+        </ol>
+
+        <h4>受影响范围明细</h4>
+        <table>
+          <thead><tr><th>链路</th><th>失败请求</th><th>错误码</th><th>严重度</th><th>是否已恢复</th></tr></thead>
+          <tbody>
+            <tr><td>支付下单 <span class="mono">/pay/order</span></td><td class="mono">9,200</td><td class="mono">502</td><td><span class="sev hi">高</span></td><td>回滚后恢复</td></tr>
+            <tr><td>退款 <span class="mono">/pay/refund</span></td><td class="mono">3,200</td><td class="mono">503</td><td><span class="sev mid">中</span></td><td>回滚后恢复</td></tr>
+            <tr><td>支付查询 <span class="mono">/pay/query</span></td><td class="mono">0</td><td class="mono">—</td><td><span class="sev lo">无</span></td><td>未受影响（走只读副本）</td></tr>
+            <tr><td>账务/对账</td><td class="mono">0</td><td class="mono">—</td><td><span class="sev lo">无</span></td><td>异步链路，无影响</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="mt">建议修复（fix_plan SOP）</h3>
+        <p><b>第一步 · 止血（预计 1 分钟）</b>—— 回滚到上一版已知有效的证书，立即恢复握手：</p>
+        <div class="codeblk"><span class="c"># 回滚 deployment 到上一版（含旧证书的 configmap）</span><br/><span class="k">kubectl</span> rollout undo deploy/pay-gateway <span class="k">-n</span> payment<br/><span class="k">kubectl</span> rollout status deploy/pay-gateway <span class="k">-n</span> payment <span class="k">--timeout</span>=<span class="n">120s</span></div>
+        <p><b>第二步 · 根治（预计 3 分钟）</b>—— 重新签发并热加载包含完整 CA 链的新证书：</p>
+        <div class="codeblk"><span class="c"># 重新签发,显式打包 intermediate CA bundle</span><br/>./scripts/rotate-cert.sh <span class="s">--service clearing-svc</span> <span class="k">\</span><br/>&nbsp;&nbsp;<span class="s">--include-intermediate</span> <span class="k">\</span><br/>&nbsp;&nbsp;<span class="s">--verify-chain</span> <span class="k">\</span><br/>&nbsp;&nbsp;<span class="s">--reload</span><br/><br/><span class="c"># 验证完整信任链</span><br/><span class="k">openssl</span> verify <span class="k">-CAfile</span> ca-bundle.pem clearing-svc.pem</div>
+        <p><b>第三步 · 防复发</b>：在证书轮转流水线中加入 <code>openssl verify</code> 强制门禁，链校验失败即阻断发布。</p>
+
+        <h4>验证计划（POST CHECK）</h4>
+        <table>
+          <thead><tr><th>检查项</th><th>指标</th><th>通过条件</th></tr></thead>
+          <tbody>
+            <tr><td>5xx 错误率</td><td class="mono">pay-5xx-rate</td><td>&lt; 0.5%</td></tr>
+            <tr><td>TLS 握手成功率</td><td class="mono">tls-handshake-ok</td><td>&gt; 99.9%</td></tr>
+            <tr><td>下单 P99 延迟</td><td class="mono">order-p99</td><td>&lt; 800ms</td></tr>
+          </tbody>
+        </table>
+        <div class="confbox">⚙️ <span><b>验证计划已就绪：</b>确认后每 <b>1 分钟</b>执行一次 POST CHECK，上述三项<b>连续 3 次</b>全部通过即自动关闭工单；累计执行 12 次仍未达标则退回待确认，通知值班人工介入。</span></div>
+
+        <hr/>
+        <p style="color:var(--color-gray);font-size:12px">分析由 Atticus 自动生成 · trace <code>tr-9c2f…a10</code> · 模型 <code>opus-4-8</code> · 耗时 49s · 置信度 <b style="color:var(--color-success)">高</b>。以上为 AI 建议，执行前请结合现场判断。</p>
+      </div>
+    </div>
+    <div class="pane" id="p-timeline">
+      <div class="timeline">
+        <div class="tl" style="--ec:var(--color-info)"><div class="knob"><i></i></div><div class="when">14:02:11</div><div class="what"><span class="pill" style="background:var(--color-primary-light);color:var(--color-primary)">created</span><b>工单创建</b> · 来自 pay-gateway 告警接入</div><div class="who">actor: machine · X-Atticus-Token</div></div>
+        <div class="tl" style="--ec:var(--color-primary)"><div class="knob"><i></i></div><div class="when">14:02:13</div><div class="what"><span class="pill" style="background:var(--color-primary-light);color:var(--color-primary)">agent_started</span>分析 Agent 已拉起</div><div class="who">trace: tr-9c2f…a10</div></div>
+        <div class="tl" style="--ec:var(--color-info)"><div class="knob"><i></i></div><div class="when">14:03:02</div><div class="what"><span class="pill" style="background:rgba(0,122,255,.12);color:var(--color-info)">analysis</span><b>分析完成</b> · 输出根因与 fix_plan，状态 → 待确认</div><div class="who">耗时 49s · 置信度 高</div></div>
+        <div class="tl" style="--ec:var(--color-success)"><div class="knob"><i></i></div><div class="when">14:03:05</div><div class="what"><span class="pill" style="background:rgba(52,199,89,.14);color:var(--color-success)">notified</span>已通知 <code>wechat:ops-pay</code></div><div class="who">模板: 分析完成 · 接收人取自 source_meta.notify</div></div>
+        <div class="tl" style="--ec:var(--color-warning)"><div class="knob"><i></i></div><div class="when">14:05:48</div><div class="what"><span class="pill" style="background:rgba(255,149,0,.14);color:var(--color-warning)">comment</span>张三 添加备注：「已在跳板机确认证书链缺失，准备执行回滚」</div><div class="who">actor: user:zhangsan@fintopia</div></div>
+        <div class="tl" style="--ec:var(--color-info)"><div class="knob"><i></i></div><div class="when">14:06:30</div><div class="what"><span class="pill" style="background:rgba(0,122,255,.12);color:var(--color-info)">transition</span>状态流转：<b>待确认 → 待验证</b></div><div class="who">actor: user:zhangsan@fintopia · reason: 已确认分析,提交修复</div></div>
+        <div class="tl" style="--ec:var(--color-verify)"><div class="knob"><i></i></div><div class="when">14:07:30</div><div class="what"><span class="pill" style="background:rgba(0,180,166,.14);color:var(--color-verify)">verify</span>POST CHECK #1 → <b style="color:var(--color-success)">通过</b>（5xx 0.21%，TLS 99.97%）</div><div class="who">连续通过 1/3</div></div>
+        <div class="tl" style="--ec:var(--color-verify)"><div class="knob"><i></i></div><div class="when">14:08:30</div><div class="what"><span class="pill" style="background:rgba(0,180,166,.14);color:var(--color-verify)">verify</span>POST CHECK #2 → <b style="color:var(--color-success)">通过</b>（5xx 0.18%）</div><div class="who">连续通过 2/3</div></div>
+        <div class="tl" style="--ec:var(--color-verify)"><div class="knob"><i></i></div><div class="when">14:09:30</div><div class="what"><span class="pill" style="background:rgba(0,180,166,.14);color:var(--color-verify)">verify</span>POST CHECK #3 → <b style="color:var(--color-success)">通过</b>（5xx 0.15%）</div><div class="who">连续通过 3/3 · 达标</div></div>
+        <div class="tl" style="--ec:var(--color-success)"><div class="knob"><i></i></div><div class="when">14:09:31</div><div class="what"><span class="pill" style="background:rgba(52,199,89,.14);color:var(--color-success)">transition</span>状态流转：<b>待验证 → 已关闭</b>（自动）</div><div class="who">actor: system · POST CHECK 连续达标</div></div>
+        <div class="tl" style="--ec:var(--color-primary)"><div class="knob"><i></i></div><div class="when">14:09:33</div><div class="what"><span class="pill" style="background:var(--color-primary-light);color:var(--color-primary)">writeback</span>已回写 Phabricator 任务 <code>T88213</code>（附根因与修复记录）</div><div class="who">tool: phabricator.maniphest.edit · 返回 ok</div></div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- 分析报告全屏阅读层 -->
+<div class="fsmask" id="fsmask" onclick="if(event.target.id==='fsmask')closeFs()">
+  <div class="fsview">
+    <div class="fs-top">
+      <div>
+        <div class="pj">tic-3F9A2 · 分析报告</div>
+      </div>
+      <h2>支付网关 5xx 错误率突增至 8.2%，疑似上游证书过期</h2>
+      <button class="x" onclick="closeFs()">✕</button>
+    </div>
+    <div class="fs-scroll" id="fsScroll"><!-- 报告内容运行时克隆进来 --></div>
+  </div>
+</div>
+
+<!-- 建单弹窗 -->
+<div class="mask" id="mask">
+  <div class="modal">
+    <header><h3>🎫 新建工单</h3><button class="x" onclick="closeModal()">✕</button></header>
+    <div class="form">
+      <div class="fg"><label>工单标题 <span class="req">*</span></label><input placeholder="一句话描述问题" /></div>
+      <div class="fg"><label>问题描述</label><textarea placeholder="补充现象、影响范围、已知线索…Atticus 将基于此自动分析"></textarea></div>
+      <div class="fg"><label>优先级</label><div class="prio-pick"><button class="p0" onclick="pp(this)">P0</button><button class="p1" onclick="pp(this)">P1</button><button class="p2" onclick="pp(this)">P2</button><button class="p3 on" onclick="pp(this)">P3</button></div></div>
+      <div class="fg"><label>SOP 方案</label><select><option>使用全局默认 SOP（推荐）</option><option>支付链路 SOP 套件</option><option>数据库故障 SOP 套件</option><option>不分析，仅记录</option></select></div>
+      <div class="fg"><label>通知接收组</label><input value="wechat:ops-default" /></div>
+    </div>
+    <footer><button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="closeModal()">创建工单</button></footer>
+  </div>
+</div>
+
+<div class="note">设计原型 · 纯前端交互演示，数据为样例</div>
+
+<script>
+function openDrawer(){document.getElementById('drawer').classList.add('on');document.getElementById('scrim').classList.add('on')}
+function closeDrawer(){document.getElementById('drawer').classList.remove('on');document.getElementById('scrim').classList.remove('on')}
+function tab(btn,id){btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));document.getElementById(id).classList.add('on')}
+function kpi(el){document.querySelectorAll('.kpi').forEach(k=>k.classList.remove('sel'));el.classList.add('sel')}
+function toggleSel(b){b.classList.toggle('has')}
+function clearFilters(){document.querySelectorAll('.fsel>button').forEach(b=>{if(b.querySelector('.cap').textContent!=='时间')b.classList.remove('has')});document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));document.querySelector('.activef').innerHTML=''}
+function openModal(){document.getElementById('mask').classList.add('on')}
+function closeModal(){document.getElementById('mask').classList.remove('on')}
+function pp(btn){btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('on'));btn.classList.add('on')}
+document.getElementById('mask').addEventListener('click',e=>{if(e.target.id==='mask')closeModal()});
+document.querySelectorAll('.activef .x').forEach(x=>x.addEventListener('click',e=>{e.stopPropagation();e.target.closest('.tag').remove()}));
+function goVerify(){
+  const steps=document.querySelectorAll('.pipeline .step');
+  steps[1].classList.remove('cur');steps[1].classList.add('done');steps[1].querySelector('.connector i').style.width='100%';
+  steps[2].classList.add('cur');
+  // 操作区切换为「验证进度」形态
+  const az=document.getElementById('actzone');
+  az.querySelector('.az-head .ttl').textContent='验证中 · POST CHECK 自动判定';
+  az.querySelector('.az-head .hint').textContent='连续 3 次通过即自动关闭,也可人工提前判定';
+  az.querySelector('.az-head span').style.color='var(--color-verify)';
+  az.querySelector('.az-body').classList.add('az-verify');
+  az.querySelector('.az-body').innerHTML=`
+    <div class="actbtns" style="flex-direction:column;align-items:stretch;gap:8px">
+      <button class="btn btn-line">✓ 人工判定通过并关闭</button>
+      <button class="btn btn-danger-ghost">↩ 验证不通过,退回待确认</button>
+    </div>
+    <div class="verify-card">
+      <div class="lab">POST CHECK 验证进度</div>
+      <div class="big" id="vbig">0 / 3</div>
+      <div class="vbar" id="vbar"><i></i><i></i><i></i></div>
+      <div class="vmeta2"><span>连续通过 <b id="vpass">0</b></span><span>已执行 <b id="vrun">0</b>/12 · 下次 60s</span></div>
+    </div>`;
+  let pass=0;const bars=document.querySelectorAll('#vbar i');
+  const tick=setInterval(()=>{pass++;bars[pass-1].classList.add('pass');document.getElementById('vbig').textContent=pass+' / 3';document.getElementById('vpass').textContent=pass;document.getElementById('vrun').textContent=pass;
+    if(pass>=3){clearInterval(tick);steps[2].classList.remove('cur');steps[2].classList.add('done');steps[2].querySelector('.connector i').style.width='100%';steps[3].classList.add('done');
+      az.querySelector('.az-head .ttl').textContent='已关闭 · 验证通过';az.querySelector('.az-head span').style.color='var(--color-success)';az.querySelector('.az-head .hint').textContent='连续 3 次 POST CHECK 通过,工单自动关闭';}
+  },900);
+}
+function openFs(){
+  const clone=document.getElementById('reportCard').cloneNode(true);
+  clone.removeAttribute('id');
+  const scroll=document.getElementById('fsScroll');
+  scroll.innerHTML='';scroll.appendChild(clone);
+  document.getElementById('fsmask').classList.add('on');
+}
+function closeFs(){document.getElementById('fsmask').classList.remove('on')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.getElementById('fsmask').classList.contains('on')){closeFs();return}closeDrawer();closeModal()}});
+</script>
+</body>
+</html>

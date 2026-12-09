@@ -1,0 +1,291 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Atticus Data Query API",
+    "version": "1.0.0",
+    "description": "Atticus 平台数据开放能力。区别于 atticus-chat 的对话能力，本服务用于直接查询 Atticus 沉淀的结构化数据（如告警工单的 AI 根因分析结果）、提交报告反馈、MCP 接入建单，以及发现可用 agent。后续可扩展更多数据接口。"
+  },
+  "servers": [{ "url": "" }],
+  "paths": {
+    "/atticus/alert-analysis/result": {
+      "get": {
+        "summary": "查询告警工单的 Atticus AI 分析结果",
+        "operationId": "get_alert_analysis_result",
+        "description": "get_alert_analysis_result - 按工单 ID 查询 Atticus 对该告警工单的最新 AI 根因分析结果。\n\n使用场景：\n- 已知某个告警工单（ticketId），想拿到 Atticus 自动跑出的根因分析报告正文（body.answer，Markdown）。\n- 想判断该工单的分析当前处于『分析中』还是『已完成』：body.answer 为空字符串通常代表还在分析中，稍后重试即可。\n- 想对该报告提交反馈：取 body.reportId 作为 submit_report_feedback 工具的 reportId 入参。\n\n返回语义：\n- status.code=0 表示请求成功；业务上工单是否有分析结果看 body 是否为 null 以及 body.answer 是否为空。\n- body 为 null：该工单尚无任何分析记录。\n- body.answer 非空：即为完整的 AI 分析报告内容（Markdown）。\n- body.reportId：报告 ID（如 rpt-xxxx），用于报告反馈等接口；分析中/历史数据可能为 null。\n- body.version：报告版本号，从 1 开始。\n\n注意：本接口为只读查询，不会触发新的分析。",
+        "parameters": [
+          {
+            "name": "ticketId",
+            "in": "query",
+            "required": true,
+            "description": "告警工单 ID，例如 1322837。",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "object",
+                      "description": "请求状态。code=0 表示成功。",
+                      "properties": {
+                        "code": { "type": "integer", "description": "状态码，0 表示成功" },
+                        "detail": { "type": "string", "description": "状态描述/错误信息" }
+                      }
+                    },
+                    "body": {
+                      "type": "object",
+                      "description": "分析结果。为 null 时表示该工单暂无分析记录。",
+                      "properties": {
+                        "ticketId": { "type": "string", "description": "告警工单 ID" },
+                        "query": { "type": "string", "description": "触发本次分析的原始 query 文本" },
+                        "answer": { "type": "string", "description": "AI 根因分析报告正文（Markdown）。为空字符串通常表示分析进行中。" },
+                        "reportId": { "type": "string", "description": "报告 ID（如 rpt-xxxx），可作为 submit_report_feedback 的 reportId 入参；分析中/历史数据可能为 null" },
+                        "traceId": { "type": "string", "description": "本次分析任务的 trace ID" },
+                        "agentName": { "type": "string", "description": "执行分析的 Agent 名称" },
+                        "updatedAt": { "type": "string", "description": "最近更新时间" },
+                        "timestamp": { "type": "string", "description": "分析创建时间" },
+                        "metadata": { "type": "object", "description": "告警相关元数据（appName、configName、alertType 等）" },
+                        "feedback": { "type": "string", "description": "针对分析过程的人工反馈" },
+                        "reportFeedback": { "type": "string", "description": "针对报告内容的人工反馈" },
+                        "version": { "type": "integer", "description": "报告版本号，从 1 开始" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/atticus/reports/{report_id}/feedback": {
+      "post": {
+        "summary": "对 Atticus 报告提交反馈",
+        "operationId": "submit_report_feedback",
+        "description": "submit_report_feedback - 对一份 Atticus 报告提交反馈（有用 / 待改进 / 取消）。\n\n适用范围：所有报告类型（alert_report 告警分析 / inspection 巡检 / quality_risk 质量风险等），统一按 reportId 反馈。\n\n如何拿到 reportId：先调 get_alert_analysis_result，取 body.reportId。\n\n入参：\n- reportId：报告 ID（路径参数，如 rpt-xxxx），必填。\n- feedback：反馈枚举，必填，仅允许 useful（有用）/ not_useful（待改进）/ none（取消反馈）。\n- feedbackBy：反馈人邮箱，可选。\n\n返回：status.code=0 表示成功（无 body）；报告不存在或写入失败返回非 0。\n\n注意：本接口为写操作，会修改报告的反馈状态。",
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "description": "报告 ID（report_id），如 rpt-8d3d3fdb044f4f22a01119376c12a5a8。",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["feedback"],
+                "properties": {
+                  "feedback": {
+                    "type": "string",
+                    "description": "反馈枚举：useful（有用）/ not_useful（待改进）/ none（取消反馈）",
+                    "enum": ["useful", "not_useful", "none"]
+                  },
+                  "feedbackBy": {
+                    "type": "string",
+                    "description": "反馈人邮箱，可选"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "object",
+                      "description": "请求状态。code=0 表示成功。",
+                      "properties": {
+                        "code": { "type": "integer", "description": "状态码，0 表示成功" },
+                        "detail": { "type": "string", "description": "状态描述/错误信息" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/atticus/ticket/intake-mcp": {
+      "post": {
+        "summary": "MCP 接入建单",
+        "operationId": "intake_mcp",
+        "description": "intake_mcp - 通过 MCP 登录态接入工单：鉴权 + 幂等 + 建单 + 投递分析。\n\n与 ``/atticus/ticket/intake`` 区别：\n- 不走 ``X-Atticus-Token``，改由 MCP 网关登录态识别调用方；\n- ``source`` 由 body 显式传入（必填）；\n- ``ownerEmail`` / ``ownerName`` 自动取登录用户；\n- 通知（``notifyGroup`` / ``notifyPersons``）留空。\n\n使用场景：\n- 外部 AI / 自动化系统通过 MCP 创建 Atticus 工单并触发分析。\n- 用 ``externalId`` 做幂等：同 ``externalId`` 重复请求返回同一 ``ticketId`` 且 ``deduped=true``。\n\n入参要点：\n- ``source``：工单来源标识，必填。\n- ``title`` / ``description``：工单标题与问题描述。\n- ``agentName``：可选，指定分析 agent；不确定时先调 ``list_atticus_agents``。\n- ``externalId``：可选幂等键。\n\n返回语义：\n- ``status.code=0`` 表示成功；``body.ticketId`` 为新建或命中的工单 ID；``body.deduped`` 表示是否命中幂等。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["source"],
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "description": "工单来源标识，必填。作用与 intake 接口按 token 匹配的 source 一致。"
+                  },
+                  "externalId": {
+                    "type": "string",
+                    "description": "幂等键：同 externalId 重复请求命中同一工单。"
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "工单标题。"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "问题描述。"
+                  },
+                  "priority": {
+                    "type": "string",
+                    "description": "优先级。"
+                  },
+                  "occurredAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "发生时间起点（范围模式时为起点）。"
+                  },
+                  "occurredEndAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "发生时间终点（范围模式才填）。"
+                  },
+                  "sop": {
+                    "type": "string",
+                    "description": "SOP 链接；analysis 与 verify 共用同一文档。"
+                  },
+                  "agentName": {
+                    "type": "string",
+                    "description": "分析 agent 标识；不确定时先调 list_atticus_agents。"
+                  },
+                  "verifyIntervalMin": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "验证轮询间隔（分钟）。"
+                  },
+                  "verifyConsecutive": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "验证连续通过次数。"
+                  },
+                  "verifyMaxRuns": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "验证最大执行次数。"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "object",
+                      "description": "请求状态。code=0 表示成功。",
+                      "properties": {
+                        "code": { "type": "integer", "description": "状态码，0 表示成功" },
+                        "detail": { "type": "string", "description": "状态描述/错误信息" }
+                      }
+                    },
+                    "body": {
+                      "type": "object",
+                      "description": "建单结果。",
+                      "properties": {
+                        "ticketId": { "type": "string", "description": "工单 ID" },
+                        "deduped": { "type": "boolean", "description": "是否命中幂等（true 表示返回已有工单）" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/atticus/chat/open-agents": {
+      "get": {
+        "summary": "list_atticus_agents",
+        "operationId": "list_atticus_agents",
+        "description": "列出 Atticus 平台上所有可作为 agentName 入参的 agent。\n\n何时调用：\n- 调用方不确定该传哪个 agentName 时先调本工具，从返回里挑一个最贴合业务的；\n- intake_mcp 或分析链路返回 agent 相关错误时调本工具换一个。\n\n返回字段：\n- agentName：传给 intake_mcp 等接口的 agentName。\n- description：agent 的简介，可能为空字符串。\n- isDefault：是否是默认 agent。",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "模糊匹配 agent_name 或 description，大小写不敏感。不传则返回全部。",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "返回数量；默认 50，硬上限 200。",
+            "schema": { "type": "integer", "default": 50, "minimum": 1, "maximum": 200 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "integer" },
+                        "detail": { "type": "string" }
+                      }
+                    },
+                    "body": {
+                      "type": "object",
+                      "properties": {
+                        "agents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "agentName": { "type": "string" },
+                              "description": { "type": "string" },
+                              "isDefault": { "type": "boolean" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": { "schemas": {} }
+}

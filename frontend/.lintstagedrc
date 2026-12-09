@@ -1,0 +1,5 @@
+{
+  "*.{md,json,vue}": ["prettier  --write"],
+  "*.{css,less}": ["prettier --write"],
+  "*.ts?(x)": ["prettier --parser=typescript --write"]
+}

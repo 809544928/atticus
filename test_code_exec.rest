@@ -1,0 +1,106 @@
+### code_exec Manual Testing
+### Use with VS Code REST Client extension or similar
+
+@baseUrl = http://localhost:8000
+
+### ============================================================
+### Health Check - Verify atticus is running
+### ============================================================
+
+GET {{baseUrl}}/health
+
+### ============================================================
+### Agent Run - Test code_exec via agent
+### ============================================================
+
+### Test 1: Simple calculation
+### Expect: agent uses code_exec to compute the result
+POST {{baseUrl}}/atticus/agent/default/run
+Content-Type: application/json
+
+{
+  "query": "使用 code_exec 工具计算 1234 + 5678，然后告诉我结果"
+}
+
+### Test 2: Timeseries aggregation (real AIops scenario)
+### Expect: agent uses code_exec to process the data
+POST {{baseUrl}}/atticus/agent/default/run
+Content-Type: application/json
+
+{
+  "query": "我有以下监控数据点: [[1700000000000, 45.2], [1700000060000, 52.1], [1700000120000, 48.5], [1700000180000, 51.3], [1700000240000, 49.8]]，请用 code_exec 工具计算这些数据的平均值、最大值、最小值"
+}
+
+### Test 3: Week-over-week comparison
+### Expect: agent uses code_exec to calculate percentage change
+POST {{baseUrl}}/atticus/agent/default/run
+Content-Type: application/json
+
+{
+  "query": "上周请求量是 10000，本周请求量是 12500，用 code_exec 计算周环比变化百分比"
+}
+
+### Test 4: Epoch timestamp conversion
+### Expect: agent uses code_exec to convert timestamps
+POST {{baseUrl}}/atticus/agent/default/run
+Content-Type: application/json
+
+{
+  "query": "用 code_exec 把这个 epoch 毫秒时间戳转换为北京时间: 1700000000000"
+}
+
+### ============================================================
+### Check Agent Run Result (poll by traceId)
+### ============================================================
+
+### Replace {traceId} with actual traceId from agent/run response
+### This endpoint returns real-time progress and final answer
+### Poll until you get the complete response
+
+@traceId = YOUR_TRACE_ID_HERE
+
+GET {{baseUrl}}/atticus/chat/session/pendingTrace?traceId={{traceId}}
+
+### ============================================================
+### Get Session Detail (full conversation by sessionId)
+### ============================================================
+
+### Replace {sessionId} with sessionId from agent/run response
+### Returns full conversation messages including tool calls
+
+@sessionId = s-9c815407e98a4438975b63dfed879a68
+
+GET {{baseUrl}}/atticus/chat/session/detail?sessionId={{sessionId}}
+
+### ============================================================
+### Direct Tool Test (via chat streaming)
+### ============================================================
+
+### Chat with agent - should have code_exec available
+POST {{baseUrl}}/atticus/chat/stream
+Content-Type: application/json
+
+{
+  "query": "你有哪些工具可以用？请列出所有可用的工具名称",
+  "agentName": "default"
+}
+
+### ============================================================
+### Test code_exec rejection (invalid input)
+### ============================================================
+
+### Test: SQL should be rejected
+POST {{baseUrl}}/atticus/agent/default/run
+Content-Type: application/json
+
+{
+  "query": "用 code_exec 执行: SELECT * FROM users"
+}
+
+### Test: Shell command should fail
+POST {{baseUrl}}/atticus/agent/default/run
+Content-Type: application/json
+
+{
+  "query": "用 code_exec 执行: ls -la"
+}

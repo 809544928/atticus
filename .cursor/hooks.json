@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "hooks": {
+    "file_edited": [
+      {
+        "command": ".cursor/hooks/format-python.sh",
+        "timeout": 30
+      }
+    ],
+    "stop": [
+      {
+        "command": ".cursor/hooks/verify-quick.sh",
+        "timeout": 30
+      }
+    ]
+  }
+}

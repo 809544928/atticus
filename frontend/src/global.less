@@ -1,0 +1,1078 @@
+/* Atticus AI Ops - Design Tokens (Qianwen-inspired Clean Style) */
+:root {
+  /* Brand Colors */
+  --color-primary: #6C5CE7;
+  --color-primary-hover: #5A4BD1;
+  --color-primary-light: rgba(108, 92, 231, 0.08);
+  --color-teal: #53DBC9;
+  --color-teal-dark: #38C1B0;
+  --color-sky: #6FC2FF;
+  
+  /* Neutrals */
+  --color-black: #1D1D1F;
+  --color-white: #FFFFFF;
+  --color-sidebar: #F8F8F9;
+  --color-off-white: #F5F5F5;
+  --color-gray: #8A8A8E;
+  --color-gray-light: #E5E5EA;
+  --color-border: #E5E5EA;
+  
+  /* Semantic */
+  --color-success: #34C759;
+  --color-warning: #FF9500;
+  --color-error: #FF3B30;
+  --color-info: #007AFF;
+  --color-verify: #00B4A6;
+  
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Segoe UI', 'Helvetica Neue', sans-serif;
+  --font-mono: 'SF Mono', 'Monaco', 'Menlo', 'Consolas', monospace;
+  
+  /* Font Sizes */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 32px;
+  
+  /* Spacing */
+  --space-xs: 6px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-3xl: 48px;
+  
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.06);
+  
+  /* Border Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 50%;
+  
+  /* Motion */
+  --duration-fast: 0.15s;
+  --duration-normal: 0.2s;
+  --duration-slow: 0.3s;
+  --easing-default: cubic-bezier(0.4, 0, 0.2, 1);
+  
+  /* Layout */
+  --sidebar-width: 260px;
+  --header-height: 60px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  padding: 0;
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: var(--color-white);
+  color: var(--color-black);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Remove borders from images */
+img {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-image: none !important;
+  -webkit-border-image: none !important;
+  -moz-border-image: none !important;
+  -o-border-image: none !important;
+}
+
+/* Specifically for duck assistant image */
+img[alt="Atticus Assistant"],
+img[src="/images/duck-assistant.jpg"],
+
+/* Remove borders from image wrapper */
+div[style*="emptyImageWrapper"] {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-gray-light);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-gray);
+}
+
+/* Override Ant Design Layout defaults */
+.ant-layout-content {
+  padding: 0 !important;
+  margin: 0 !important;
+  background: var(--color-white) !important;
+}
+
+/* Custom logo style - animated duck */
+.logo img,
+.ant-layout-sider .logo img,
+.ant-layout-sider-children .logo img,
+.yqg-layout-sider .logo img,
+.ant-pro-sider-logo img,
+[class*="logo"] img,
+[class*="Logo"] img {
+  width: 48px !important;
+  height: 48px !important;
+  object-fit: contain;
+}
+
+/* Also try to style the logo container */
+.logo,
+[class*="logo"]:not(.ant-btn) {
+  img {
+    width: 48px !important;
+    height: 48px !important;
+    object-fit: contain;
+  }
+}
+// 加了全局主题token, 所以这里样式不需要了
+/* Override Ant Design defaults */
+.ant-btn-primary {
+
+  
+  &:active {
+    transform: scale(0.98);
+    box-shadow: none !important;
+  }
+}
+
+
+/* Agent 数据源字段表：长字段名 / 长类型不侵入相邻列 */
+.config-ds-col-name-wrap,
+.config-ds-col-type-wrap {
+  min-width: 0;
+
+  .ant-input {
+    width: 100% !important;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Session item hover effects */
+.session-item {
+  &:hover {
+    background-color: var(--color-off-white);
+  }
+  
+  &:active {
+    background-color: var(--color-gray-light);
+  }
+}
+
+/* Input card focus-within — border highlight when typing */
+.input-card:focus-within {
+  border-color: var(--color-primary) !important;
+  box-shadow: 0 0 0 2px var(--color-primary-light) !important;
+}
+
+/* Pending dot pulse animation */
+.pending-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* Date group - show "清理" on hover */
+.date-group-header:hover .group-clear-btn {
+  opacity: 1 !important;
+}
+
+.group-clear-btn:hover {
+  color: #ff4d4f !important;
+}
+
+/* SOP Harness drag handle */
+.sop-drag-handle {
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -2px;
+    right: -2px;
+  }
+
+  &:hover,
+  &:active {
+    background-color: #d9d9d9 !important;
+  }
+}
+
+/* SOP Harness header icon buttons */
+.sop-header-icon-btn:hover {
+  background-color: #f0f0f0 !important;
+  color: #1a1a2e !important;
+}
+
+/* Session item - swap time for action icons on hover */
+.session-item:hover {
+  .session-time-text {
+    display: none !important;
+  }
+
+  .session-share-icon,
+  .session-del-icon {
+    display: inline-flex !important;
+  }
+
+  .session-share-icon:hover {
+    color: var(--color-primary) !important;
+    background: var(--color-primary-light);
+  }
+
+  .session-del-icon:hover {
+    color: #ff4d4f !important;
+    background: rgba(255, 77, 79, 0.08);
+  }
+}
+
+/* Message action buttons - show on hover */
+.msg-group {
+  .msg-copy-btn {
+    opacity: 0 !important;
+  }
+
+  &:hover .msg-copy-btn {
+    opacity: 1 !important;
+  }
+
+  /* Feedback done state — always visible */
+  .msg-feedback-done {
+    opacity: 1 !important;
+  }
+}
+
+/* Quick action button hover - subtle style */
+.quick-action-btn {
+  &:hover {
+    color: var(--color-black) !important;
+  }
+}
+
+/* Agent select wrapper — icon + select inline */
+.agent-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 10px;
+  border-radius: var(--radius-sm);
+  transition: background-color 0.18s ease;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-off-white);
+  }
+
+  /* Active state — has selected value */
+  &.agent-select-wrap--active {
+    background: var(--color-off-white);
+
+    &:hover {
+      background: var(--color-gray-light);
+    }
+  }
+}
+
+.agent-select-icon {
+  font-size: 14px;
+  color: var(--color-gray);
+  flex-shrink: 0;
+  transition: color 0.15s ease;
+
+  .agent-select-wrap:hover &,
+  .agent-select-wrap--active & {
+    color: var(--color-primary);
+  }
+}
+
+/* App selector — borderless inside wrapper */
+.app-selector.ant-select {
+  max-width: 280px;
+  width: auto !important;
+
+  .ant-select-selector {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    height: 30px !important;
+    padding: 0 22px 0 0 !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+  }
+
+  &:hover .ant-select-selector,
+  &.ant-select-focused .ant-select-selector,
+  &.ant-select-open .ant-select-selector {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .ant-select-selection-placeholder {
+    color: var(--color-gray) !important;
+    font-size: 13px !important;
+    line-height: 30px !important;
+    font-weight: 400 !important;
+  }
+
+  .ant-select-selection-item {
+    line-height: 30px !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    color: var(--color-black) !important;
+    padding-right: 0 !important;
+  }
+
+  .ant-select-selection-search {
+    inset-inline-start: 0 !important;
+    inset-inline-end: 22px !important;
+  }
+
+  .ant-select-selection-search-input {
+    height: 30px !important;
+  }
+
+  .ant-select-arrow {
+    color: var(--color-gray) !important;
+    font-size: 10px !important;
+    transition: transform 0.2s ease, color 0.15s ease !important;
+    right: 2px !important;
+    width: 12px !important;
+  }
+
+  &.ant-select-open .ant-select-arrow {
+    transform: rotate(180deg) !important;
+    color: var(--color-primary) !important;
+  }
+
+  .agent-select-wrap:hover & .ant-select-arrow {
+    color: var(--color-primary) !important;
+  }
+
+  .ant-select-clear {
+    background: transparent !important;
+    color: var(--color-gray) !important;
+    transition: color 0.15s ease !important;
+    right: 2px !important;
+
+    &:hover {
+      color: var(--color-primary) !important;
+    }
+  }
+}
+
+/* 会话页「当前 Agent」：宽度随文案伸缩，长文案用省略号 + max-width 封顶 */
+.console-agent-select.ant-select {
+  display: inline-block;
+  width: fit-content;
+  max-width: 400px;
+  min-width: 0;
+  vertical-align: middle;
+
+  .ant-select-selector {
+    width: auto !important;
+    /* 略大于箭头+可选清除，避免极短文案时布局塌掉 */
+    min-width: 88px !important;
+  }
+
+  .ant-select-selection-item {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+    padding-inline-end: 20px !important;
+  }
+
+  .ant-select-selection-placeholder {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Agent dropdown panel — Qwen-style rich options */
+.agent-dropdown.ant-select-dropdown {
+  border-radius: 12px !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.10), 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+  border: 1px solid rgba(108, 92, 231, 0.06) !important;
+  padding: 6px !important;
+
+  .ant-select-item {
+    border-radius: 8px !important;
+    padding: 10px 14px !important;
+    min-height: auto !important;
+    height: auto !important;
+    line-height: normal !important;
+    transition: background-color 0.12s ease !important;
+    white-space: normal !important;
+    margin-bottom: 2px !important;
+
+    &:last-child {
+      margin-bottom: 0 !important;
+    }
+
+    .ant-select-item-option-content {
+      white-space: normal !important;
+      overflow: visible !important;
+    }
+
+    &.ant-select-item-option-active {
+      background-color: var(--color-primary-light) !important;
+    }
+
+    &.ant-select-item-option-selected {
+      background-color: var(--color-primary-light) !important;
+      position: relative;
+      /* 与默认 14px 右内边距一致的基础上再留出勾选区，避免长文案与 ✓ 重叠 */
+      padding-right: 36px !important;
+
+      /* Checkmark indicator */
+      &::after {
+        content: '✓';
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--color-primary);
+        font-weight: 700;
+        font-size: 14px;
+        pointer-events: none;
+      }
+    }
+  }
+}
+
+/* Agent option two-line layout */
+.agent-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0;
+}
+
+.agent-option-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-black);
+  line-height: 1.4;
+}
+
+.agent-option-desc {
+  font-size: 12px;
+  color: var(--color-gray);
+  line-height: 1.4;
+  font-weight: 400;
+}
+
+/* Header region selector - minimal style */
+.header-region-select.ant-select {
+  .ant-select-selector {
+    background-color: var(--color-white) !important;
+    border-color: var(--color-border) !important;
+    border-radius: var(--radius-sm) !important;
+    font-size: var(--text-sm) !important;
+    color: var(--color-black) !important;
+    transition: all var(--duration-fast) ease;
+    height: 32px !important;
+    
+    &:hover {
+      border-color: var(--color-gray) !important;
+    }
+  }
+  
+  &.ant-select-focused .ant-select-selector {
+    border-color: var(--color-primary) !important;
+    box-shadow: 0 0 0 2px var(--color-primary-light) !important;
+  }
+  
+  .ant-select-selection-item {
+    color: var(--color-black) !important;
+    font-size: var(--text-sm) !important;
+    line-height: 30px !important;
+  }
+}
+
+/* Markdown body typography for assistant messages */
+.markdown-body {
+  line-height: 1.7;
+  word-break: break-word;
+  color: var(--color-black);
+
+  h1, h2, h3, h4 {
+    margin: 16px 0 8px;
+    font-weight: 600;
+    line-height: 1.4;
+    &:first-child { margin-top: 0; }
+  }
+  h1 { font-size: 1.3em; }
+  h2 { font-size: 1.15em; }
+  h3 { font-size: 1.05em; }
+  h4 { font-size: 1em; }
+
+  p {
+    margin: 0 0 10px;
+    &:last-child { margin-bottom: 0; }
+  }
+
+  strong { font-weight: 600; }
+  em { font-style: italic; }
+
+  code {
+    background: rgba(0, 0, 0, 0.06);
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
+
+  pre {
+    background: var(--color-off-white);
+    color: var(--color-black);
+    border: 1px solid var(--color-gray-light);
+    padding: 14px 16px;
+    border-radius: 8px;
+    margin: 10px 0;
+    font-size: 0.85em;
+    line-height: 1.5;
+    font-family: var(--font-mono);
+    white-space: pre;
+    overflow-x: auto;
+    word-break: normal;
+    overflow-wrap: normal;
+
+    code {
+      background: none;
+      padding: 0;
+      border-radius: 0;
+      color: inherit;
+      font-size: inherit;
+      word-break: normal;
+      overflow-wrap: normal;
+      white-space: pre;
+    }
+  }
+
+  ul, ol {
+    margin: 8px 0;
+    padding-left: 1.8em;
+  }
+
+  ul { list-style-type: disc; }
+  ul ul { list-style-type: circle; }
+  ul ul ul { list-style-type: square; }
+
+  ol { list-style-type: decimal; }
+
+  li {
+    margin: 3px 0;
+    line-height: 1.6;
+    
+    > p {
+      margin: 0;
+    }
+  }
+
+  blockquote {
+    margin: 10px 0;
+    padding: 8px 14px;
+    border-left: 3px solid var(--color-primary);
+    background: var(--color-primary-light);
+    color: var(--color-black);
+    
+    p { margin: 0; }
+  }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--color-gray-light);
+    margin: 14px 0;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 10px 0;
+    font-size: 0.9em;
+    
+    th, td {
+      border: 1px solid var(--color-gray-light);
+      padding: 6px 10px;
+      text-align: left;
+    }
+    
+    th {
+      background: var(--color-off-white);
+      font-weight: 600;
+    }
+    
+    tr:nth-child(even) td {
+      background: rgba(0, 0, 0, 0.02);
+    }
+  }
+
+  a {
+    color: var(--color-primary);
+    text-decoration: none;
+    &:hover { text-decoration: underline; }
+  }
+
+  img {
+    max-width: 100%;
+    border-radius: 6px;
+  }
+}
+
+/* Streaming cursor — thin blinking line */
+.streaming-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--color-primary);
+  border-radius: 1px;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  animation: blink-cursor 1s step-end infinite;
+}
+
+@keyframes blink-cursor {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Typing indicator — three bouncing dots */
+.typing-indicator {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0;
+}
+
+.typing-indicator .dot {
+  width: 6px;
+  height: 6px;
+  background: var(--color-primary);
+  border-radius: 50%;
+  animation: typing-bounce 1.4s infinite ease-in-out both;
+}
+
+.typing-indicator .dot:nth-child(1) { animation-delay: 0s; }
+.typing-indicator .dot:nth-child(2) { animation-delay: 0.16s; }
+.typing-indicator .dot:nth-child(3) { animation-delay: 0.32s; }
+
+@keyframes typing-bounce {
+  0%, 80%, 100% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Thinking block — hover state */
+.thinking-block:hover {
+  background-color: rgba(0, 0, 0, 0.02);
+}
+
+.max-layout-content {
+  padding: 0 !important;
+  margin: 0 !important;
+  background: var(--color-white) !important;
+}
+
+/* ── Agent card entrance animation ── */
+@keyframes card-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Skeleton shimmer */
+@keyframes shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+/* Agent card hover ─ show action buttons */
+.agent-card:hover .agent-card-actions {
+  opacity: 1 !important;
+}
+
+/* Agent action button hover states */
+.agent-action-btn:hover {
+  background-color: var(--color-off-white) !important;
+  color: var(--color-primary) !important;
+}
+.agent-action-btn-danger:hover {
+  background-color: rgba(255, 59, 48, 0.06) !important;
+  color: var(--color-error) !important;
+}
+
+/* Agent edit page — back button hover */
+.agent-edit-back-btn:hover {
+  color: var(--color-primary) !important;
+  background-color: var(--color-primary-light) !important;
+}
+
+/* Tree node hover — show action buttons */
+.tree-ds-row:hover,
+.tree-table-row:hover {
+  background-color: #f0f2f5;
+}
+.tree-ds-row:hover .tree-action,
+.tree-ds-row:hover .tree-action-del,
+.tree-table-row:hover .tree-action-del {
+  opacity: 1 !important;
+}
+
+/* ── Alert analysis page — enhanced markdown ── */
+.alert-analysis-md.markdown-body {
+  font-size: 14.5px;
+  line-height: 1.8;
+
+  h1 {
+    font-size: 1.4em;
+    color: var(--color-primary);
+    border-bottom: 2px solid rgba(108, 92, 231, 0.12);
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+  }
+
+  h2 {
+    font-size: 1.2em;
+    color: var(--color-primary-hover);
+    margin-top: 20px;
+  }
+
+  h3 {
+    font-size: 1.08em;
+    color: var(--color-black);
+  }
+
+  blockquote {
+    border-left-width: 4px;
+    padding: 12px 18px;
+    border-radius: 0 8px 8px 0;
+  }
+
+  pre {
+    border-radius: 10px;
+    padding: 16px 20px;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border: none;
+    font-family: var(--font-mono);
+    white-space: pre;
+    overflow-x: auto;
+    word-break: normal;
+    overflow-wrap: normal;
+
+    code {
+      color: inherit;
+      white-space: pre;
+      word-break: normal;
+      overflow-wrap: normal;
+    }
+  }
+
+  table {
+    border-radius: 8px;
+    overflow: hidden;
+
+    th {
+      background: rgba(108, 92, 231, 0.06);
+      color: var(--color-primary-hover);
+      font-weight: 600;
+    }
+  }
+
+  ul, ol {
+    padding-left: 1.6em;
+  }
+
+  li {
+    margin: 4px 0;
+  }
+
+  hr {
+    margin: 20px 0;
+    border-top-color: rgba(108, 92, 231, 0.12);
+  }
+}
+
+/* ── Quality risk report — 克制的 markdown（仅标题/表头点缀紫色） ── */
+.quality-risk-md.markdown-body {
+  font-size: 14.5px;
+  line-height: 1.8;
+
+  h1 {
+    font-size: 1.4em;
+    color: var(--color-primary);
+    border-bottom: 2px solid rgba(108, 92, 231, 0.12);
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+  }
+
+  h2 {
+    font-size: 1.2em;
+    color: var(--color-primary-hover);
+    margin-top: 20px;
+  }
+
+  h3 {
+    font-size: 1.08em;
+    color: var(--color-black);
+    margin-top: 16px;
+  }
+
+  h4 {
+    font-size: 1em;
+    color: var(--color-black);
+    margin-top: 14px;
+    margin-bottom: 8px;
+  }
+
+  blockquote {
+    border-left-width: 4px;
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    background: rgba(0, 0, 0, 0.015);
+    color: #595959;
+  }
+
+  pre {
+    border-radius: 10px;
+    padding: 16px 20px;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border: none;
+    font-family: var(--font-mono);
+    white-space: pre;
+    overflow-x: auto;
+    word-break: normal;
+    overflow-wrap: normal;
+
+    code {
+      color: inherit;
+      white-space: pre;
+      word-break: normal;
+      overflow-wrap: normal;
+    }
+  }
+
+  table {
+    border-radius: 8px;
+    overflow: hidden;
+
+    th {
+      background: rgba(108, 92, 231, 0.06);
+      color: var(--color-primary-hover);
+      font-weight: 600;
+    }
+  }
+
+  ul, ol {
+    padding-left: 1.6em;
+  }
+
+  li {
+    margin: 4px 0;
+  }
+
+  hr {
+    margin: 20px 0;
+    border-top-color: rgba(0, 0, 0, 0.08);
+  }
+
+  code:not(pre code) {
+    background: rgba(0, 0, 0, 0.04);
+    color: #595959;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 0.9em;
+  }
+
+  strong {
+    color: var(--color-black);
+  }
+}
+
+/* ── Inspection history page — 与告警分析一致的紫色 markdown ── */
+.inspection-history-md.markdown-body {
+  font-size: 14.5px;
+  line-height: 1.8;
+
+  h1 {
+    font-size: 1.4em;
+    color: var(--color-primary);
+    border-bottom: 2px solid rgba(108, 92, 231, 0.12);
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+  }
+
+  h2 {
+    font-size: 1.2em;
+    color: var(--color-primary-hover);
+    margin-top: 20px;
+  }
+
+  h3 {
+    font-size: 1.08em;
+    color: var(--color-black);
+  }
+
+  blockquote {
+    border-left-color: var(--color-primary);
+    border-left-width: 4px;
+    padding: 12px 18px;
+    border-radius: 0 8px 8px 0;
+    background: rgba(108, 92, 231, 0.04);
+  }
+
+  pre {
+    border-radius: 10px;
+    padding: 16px 20px;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border: none;
+    font-family: var(--font-mono);
+    white-space: pre;
+    overflow-x: auto;
+    word-break: normal;
+    overflow-wrap: normal;
+
+    code {
+      color: inherit;
+      white-space: pre;
+      word-break: normal;
+      overflow-wrap: normal;
+    }
+  }
+
+  table {
+    border-radius: 8px;
+    overflow: hidden;
+
+    th {
+      background: rgba(108, 92, 231, 0.06);
+      color: var(--color-primary-hover);
+      font-weight: 600;
+    }
+  }
+
+  ul, ol {
+    padding-left: 1.6em;
+  }
+
+  li {
+    margin: 4px 0;
+  }
+
+  h4 {
+    font-size: 1em;
+    color: var(--color-primary);
+    margin-top: 16px;
+    margin-bottom: 8px;
+    padding: 6px 10px;
+    background: rgba(108, 92, 231, 0.04);
+    border-radius: 6px;
+    border-left: 3px solid var(--color-primary);
+  }
+
+  hr {
+    margin: 20px 0;
+    border-top-color: rgba(108, 92, 231, 0.12);
+  }
+
+  code:not(pre code) {
+    background: rgba(108, 92, 231, 0.06);
+    color: var(--color-primary-hover);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 0.9em;
+  }
+
+  strong {
+    color: var(--color-black);
+  }
+
+  blockquote strong {
+    color: var(--color-primary);
+  }
+}
+
+li[data-menu-id="/risk-control"] {
+  display: none !important;
+}
+
+body.atticus-show-risk-control li[data-menu-id="/risk-control"] {
+  display: flex !important;
+}
+
+/* 评测中心：有子路由时侧栏为 SubMenu，外层 li 使用 data-submenu-id（见 ant-design-vue SubMenu） */
+li[data-submenu-id="/experiment"] {
+  display: none !important;
+}
+
+body.atticus-show-eval-center li[data-submenu-id="/experiment"] {
+  display: block !important;
+}
+
+/* split 布局下侧栏可能只渲染子路由为顶级 Menu.Item，仍用 data-menu-id */
+li[data-menu-id="/experiment"] {
+  display: none !important;
+}
+
+body.atticus-show-eval-center li[data-menu-id="/experiment"] {
+  display: flex !important;
+}

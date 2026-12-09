@@ -1,0 +1,114 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# UV
+.uv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Environment
+# Ignore all .env files with actual credentials
+.env
+.env.local
+.env.*.local
+
+# But allow environment templates and configs to be committed
+!.env.example
+!.env.dev
+!.env.test
+!.env.prod
+
+# Data and State
+/docs/
+data/
+/logs/
+*.log
+*.log.*
+application.log*
+warn.log*
+
+# Allow source code logs module
+!src/atticus/tools/logs/
+
+# Claude Code (track settings.json, ignore local overrides)
+.claude/settings.local.json
+.mcp/
+.mcp.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# ruff
+.ruff_cache/
+
+uv.lock
+
+# Docker artifacts (local distribution only)
+.dockerignore
+*.tar
+.playwright-mcp/
+
+
+.cursorsyncrc
+.specify/
+.superpowers/
+
+# Cursor Sync Begin
+.cursorsyncrc
+.cursor/mcp.json
+.cursor/agents/shared-fe-*
+.cursor/rules/shared-fe-*
+.cursor/skills/shared-fe-*
+.cursor/skills/atticus-ops-report/
+.cursor/skills/alert-fullopen-cost/
+.cursor/commands/shared-fe-*
+.cursor/commands/speckit*
+# Cursor Sync End
+
+# Agent artifacts (large tool results offload)
+tmp/
+.pid
+.worktrees/

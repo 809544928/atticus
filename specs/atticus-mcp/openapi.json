@@ -1,0 +1,359 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Atticus Chat MCP",
+    "version": "1.0.0",
+    "description": "把 Atticus 平台的对话能力开放给外部 AI / 服务调用。Atticus 是基础架构团队的『线上问题助手』，可以基于 APM / 日志 / Trace / 变更 / 代码 / SOP 等数据做线上问题分析、数据召回、平台元能力问答。\n\n包含 4 个 tool：\n- atticus_chat：主问答（同步），同步返回最终答案。\n- list_atticus_agents：发现可选的 agentName。\n- get_atticus_chat_session：超时兜底 / 多轮回看，按 sessionId 查会话消息列表。\n- submit_atticus_feedback：把 atticus_chat 的答案反馈给 Atticus（有用 / 无用 / 取消）。\n\n反馈协议（重要）：每次拿到 atticus_chat 的最终答复并把内容返还给最终用户后，**必须**接着调用一次 submit_atticus_feedback，把用户的判断（有用 / 无用）回传给 Atticus；最终用户没有明确表态时按 useful 兜底。这是 Atticus 评估线上效果的唯一数据来源。"
+  },
+  "servers": [
+    {
+      "url": ""
+    }
+  ],
+  "paths": {
+    "/atticus/chat/open-send-mcp": {
+      "post": {
+        "summary": "atticus_chat",
+        "operationId": "atticus_chat",
+        "description": "向 Atticus 提一个线上问题分析 / 数据召回 / 平台元能力问题，同步拿到最终答案。\n\n使用场景：\n- 线上问题分析：基于现象（告警、指标异常、巡检结果等），让 Atticus 通过 APM/日志/Trace/变更/代码/SOP 查询给出根因定位与处理建议。\n- 数据召回：从可观测性 / 文档 / 代码 / 工单系统中检索『运维与系统行为类』信息。\n- 平台元能力：问 Atticus 平台自身的使用方式、可用的工具 / 子 agent。\n\n超出以上三类范围的问题，answer 字段会以拒答语开头（blockedReason 仍为 null）。\n\n超时与重试：\n- 服务端硬上限 120s，复杂问题（多轮工具调用、APM/日志/SOP 查询）可能耗时 30~120s，调用方应给最终用户『思考中...』预期。\n- 超时返回 blockedReason=processing + sessionId，**不要立刻重试** —— 后台仍在处理，请稍后调 get_atticus_chat_session 工具按 sessionId 查最终答案。\n\n会话语义：\n- 不传 sessionId 表示开新会话；传相同 sessionId 表示续上一轮。\n- 续会话时上一轮未完成会拒绝（blockedReason=conversation_in_progress），按文案建议处理。\n\n错误处理：业务态错误一律走 body.blockedReason 字段，status.code 始终为 0。各枚举值的建议动作：\n- null：正常出答案，直接使用 body.answer。\n- param_error：补全参数重试。\n- conversation_in_progress：去掉 sessionId 开新会话，或调 get_atticus_chat_session 等结果。\n- user_frozen：终止，不要重试。\n- agent_disabled / agent_not_found：调 list_atticus_agents 换一个 agentName。\n- processing：见上方『超时与重试』。\n- internal_error：短暂等待后最多 1 次重试。\n\n反馈闭环（强约束）：\n- 把 body.answer 返还给最终用户之后，**必须**追问一次『这个答复对你有用吗？』；\n- 拿到用户回应后，**必须**调用 submit_atticus_feedback 工具，把本次的 traceId（即本接口返回的 body.traceId）和 useful / not_useful 一起回传；\n- 用户跳过 / 没明确表态时按 useful 兜底；processing 兜底回来的答案也一样要追问反馈。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "anyOf": [
+                  {
+                    "required": [
+                      "question"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "imageUrls"
+                    ]
+                  }
+                ],
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "description": "用户问题。可为空；与 imageUrls 至少填写一项。"
+                  },
+                  "sessionId": {
+                    "type": "string",
+                    "description": "会话 ID。不传 / 空字符串 = 开新会话；传相同值 = 续上一轮（同一上下文）。",
+                    "nullable": true
+                  },
+                  "agentName": {
+                    "type": "string",
+                    "description": "Atticus 内可选的 agent 标识。不传则使用 default。如不确定可选值，先调 list_atticus_agents 查询。",
+                    "nullable": true
+                  },
+                  "imageUrls": {
+                    "type": "array",
+                    "description": "图片列表。每项可为 data:image/{jpeg|png|gif|webp};base64,... 或 Atticus OSS 预签名 URL。上限 5 张，单图解码后 <= 10MB；任意公网 URL 不予接受。",
+                    "maxItems": 5,
+                    "items": {
+                      "type": "string"
+                    },
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "object",
+                      "description": "传输层状态。code=0 表示请求被服务端正常处理，业务态错误用 body.blockedReason 表达。",
+                      "properties": {
+                        "code": {
+                          "type": "integer"
+                        },
+                        "detail": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "body": {
+                      "type": "object",
+                      "properties": {
+                        "traceId": {
+                          "type": "string",
+                          "description": "本次请求的 trace id，用于事后排查 / 关联日志。"
+                        },
+                        "sessionId": {
+                          "type": "string",
+                          "description": "本次请求关联的 sessionId。开新会话时由服务端生成；续会话时回显入参 sessionId。"
+                        },
+                        "answered": {
+                          "type": "boolean",
+                          "description": "true = 已拿到最终答案；false = 走兜底分支（如 processing / 风控）。"
+                        },
+                        "answer": {
+                          "type": "string",
+                          "description": "永远非空：正常即 LLM 答案；blocked / 超时即人话原因文案，可直接展示给最终用户。"
+                        },
+                        "blockedReason": {
+                          "type": "string",
+                          "description": "业务态状态：null=正常；其余为业务态错误枚举（param_error / conversation_in_progress / user_frozen / agent_disabled / agent_not_found / processing / internal_error）。",
+                          "nullable": true,
+                          "enum": [
+                            null,
+                            "param_error",
+                            "conversation_in_progress",
+                            "user_frozen",
+                            "agent_disabled",
+                            "agent_not_found",
+                            "processing",
+                            "internal_error"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/atticus/chat/open-agents": {
+      "get": {
+        "summary": "list_atticus_agents",
+        "operationId": "list_atticus_agents",
+        "description": "列出 Atticus 平台上所有可作为 atticus_chat 入参 agentName 的 agent。\n\n何时调用：\n- 调用方不确定该传哪个 agentName 时先调本工具，从返回里挑一个最贴合业务的；\n- atticus_chat 返回 blockedReason=agent_disabled / agent_not_found 时调本工具换一个。\n\n返回字段：\n- agentName：传给 atticus_chat 的 agentName。\n- description：agent 的简介，可能为空字符串。\n- isDefault：是否是默认 agent（atticus_chat 不传 agentName 时实际使用的那个）。",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "模糊匹配 agent_name 或 description，大小写不敏感。不传则返回全部。",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "返回数量；默认 50，硬上限 200。",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "integer"
+                        },
+                        "detail": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "body": {
+                      "type": "object",
+                      "properties": {
+                        "agents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "agentName": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "isDefault": {
+                                "type": "boolean"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/atticus/biz/feedback": {
+      "post": {
+        "summary": "submit_atticus_feedback",
+        "operationId": "submit_atticus_feedback",
+        "description": "把一次 atticus_chat 的最终答复反馈给 Atticus（有用 / 无用 / 取消）。Atticus 服务端按 traceId 落库并用于线上效果统计。\n\n何时调用（强约束）：\n- 任何一次 atticus_chat 拿到 answer 并展示给最终用户之后，都必须调用一次本工具；\n- 用户明确说『有用 / 解决了 / 谢谢』等正面表态 → feedback=useful；\n- 用户明确说『没用 / 答非所问 / 不准 / 错的』等负面表态 → feedback=not_useful；\n- 用户没有明确表态、跳过、或聊别的 → feedback=useful（保守兜底，避免污染负反馈样本）；\n- 用户明确撤回先前反馈 → feedback=none（清空）。\n\n参数：\n- traceId：必填，使用 atticus_chat 返回的 body.traceId。MCP 请勿编造 / 截断。\n- feedback：必填枚举，useful / not_useful / none。\n\n返回：status.code=0 表示成功；status.detail 含『Trace not found』表示 traceId 没在服务端落库（通常是写错了 traceId 或调用过于靠前，answer 还没回来），调用方可忽略此错误。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "traceId",
+                  "feedback"
+                ],
+                "properties": {
+                  "traceId": {
+                    "type": "string",
+                    "description": "atticus_chat 返回的 body.traceId，必填。"
+                  },
+                  "feedback": {
+                    "type": "string",
+                    "description": "反馈类型：useful=有用 / not_useful=无用 / none=取消之前的反馈。",
+                    "enum": [
+                      "useful",
+                      "not_useful",
+                      "none"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "description": "0 表示反馈已落库；非 0 配合 detail 使用。"
+                        },
+                        "detail": {
+                          "type": "string",
+                          "description": "失败原因，例如 'Trace not found' 或 'feedback 取值非法'。"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/atticus/chat/session/detail": {
+      "get": {
+        "summary": "get_atticus_chat_session",
+        "operationId": "get_atticus_chat_session",
+        "description": "按 sessionId 查询一个 Atticus 会话的全部消息（user 与 assistant 交错的对话列表）。\n\n何时调用：\n- atticus_chat 返回 blockedReason=processing（超过 120s）时，作为兜底拉最终答案；\n- 需要回看历史多轮对话时。\n\n判定逻辑（写给 AI 调用方的）：\n- 返回 messages 为空数组：sessionId 尚未落库，建议等几秒后再调一次。\n- messages 最后一条 role=user：最后一轮还在跑，继续等（建议 10~30s 后再调）。\n- messages 最后一条 role=assistant：拿 content 作为最终答案。\n\n固定使用 source=open_chat_mcp，避免与前端主菜单视图相互污染。",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "query",
+            "required": true,
+            "description": "atticus_chat 返回的 sessionId。",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "description": "消息来源 filter，MCP 调用统一传 open_chat_mcp。",
+            "schema": {
+              "type": "string",
+              "default": "open_chat_mcp"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "integer"
+                        },
+                        "detail": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "body": {
+                      "type": "object",
+                      "properties": {
+                        "sessionId": {
+                          "type": "string"
+                        },
+                        "messages": {
+                          "type": "array",
+                          "description": "user/assistant 交错的对话消息列表，按时间正序。",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "user",
+                                  "assistant"
+                                ]
+                              },
+                              "content": {
+                                "type": "string"
+                              },
+                              "timestamp": {
+                                "type": "string",
+                                "description": "上海时区时间戳。"
+                              },
+                              "traceId": {
+                                "type": "string",
+                                "description": "关联回 atticus_chat 返回的 traceId。"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
