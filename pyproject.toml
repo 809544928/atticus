@@ -33,7 +33,7 @@ dependencies = [
     # Redis (stream buffer for chat)
     "redis>=5.0.0",
     # Config Center
-    "yqg_config_python3",
+#    "yqg_config_python3",
     "langchain-mcp-adapters>=0.2.1",
     # MCP server (Cursor / Claude)
     "mcp[cli]>=1.0.0",
@@ -43,8 +43,8 @@ dependencies = [
     "aliyun-log-python-sdk>=0.9.0",
     # Aliyun OSS (Object Storage)
     "oss2>=2.18.0",
-    "yjob-executor==1.0.1",
-    "yjob-client==1.0.0.dev1",
+#    "yjob-executor==1.0.1",
+#    "yjob-client==1.0.0.dev1",
 ]
 
 [project.optional-dependencies]
@@ -88,7 +88,7 @@ testpaths = ["tests"]
 
 [tool.uv]
 # Configure extra index URLs for private packages
-extra-index-url = [
-    "https://nexus.yangqianguan.com/repository/yqg-pypi-group/simple/"
-]
+#extra-index-url = [
+#    "https://nexus.yangqianguan.com/repository/yqg-pypi-group/simple/"
+#]
 
