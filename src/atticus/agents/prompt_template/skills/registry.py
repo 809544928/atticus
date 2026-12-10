@@ -1,4 +1,8 @@
-"""Central registry of skills. Add new skills here; agents resolve their list via get_skill_specs_for_agent."""
+"""skill 中央注册表。
+
+在 ``REGISTERED_SKILLS`` 中登记 skill，Agent 再通过
+``get_skill_specs_for_agent`` 查询自己可以使用的 skill。
+"""
 
 from __future__ import annotations
 
@@ -123,17 +127,20 @@ def get_skill_specs_for_agent(
     *,
     path_must_exist: bool = True,
 ) -> list[SkillSpec]:
-    """返回某 agent 可用的 skill 列表。
+    """返回某个 Agent 可以使用的 skill 列表。
 
-    - agent_id: 当前 endpoint/agent 标识（如 "custom-debug-agent"）。
-    - path_must_exist: 为 True 时只返回 path 指向文件存在的 skill。
+    ``agent_id`` 是当前 endpoint/Agent 标识，例如 ``custom-debug-agent``。
+    ``path_must_exist=True`` 时，只返回对应 Markdown 文件真实存在的 skill。
 
-    规则：SkillSpec.agents 为 None 表示对所有 agent 开放；否则仅当 agent_id 在 agents 内时包含。
+    规则：``SkillSpec.agents`` 为 ``None`` 表示对所有 Agent 开放；
+    否则只有当 ``agent_id`` 出现在 ``agents`` 列表中时才返回。
     """
     result: list[SkillSpec] = []
     for spec in REGISTERED_SKILLS:
+        # 指定了允许使用的 Agent，但当前 Agent 不在名单中时，跳过该 skill。
         if spec.agents is not None and agent_id not in spec.agents:
             continue
+        # 过滤掉注册信息存在、但对应 Markdown 文件已经不存在的 skill。
         if path_must_exist and not Path(spec.path).is_file():
             continue
         result.append(spec)
@@ -141,7 +148,11 @@ def get_skill_specs_for_agent(
 
 
 def build_skills_registry_dict(specs: list[SkillSpec]) -> dict[str, Path]:
-    """从 SkillSpec 列表构建 get_skill_procedure 工具所需的 name -> path 映射。"""
+    """把 SkillSpec 列表转换成 ``skill 名称 -> 文件路径`` 的字典。
+
+    这个字典会传给 ``make_get_skill_procedure_tool``，工具收到 skill 名称后，
+    就能根据映射找到对应的 Markdown 文件。
+    """
     return {s.name: Path(s.path) for s in specs}
 
 

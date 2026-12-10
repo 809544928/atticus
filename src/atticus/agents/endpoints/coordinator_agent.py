@@ -54,9 +54,17 @@ class CoordinatorAgent(CoordinatorBaseAgent):
         tools, _ = await self._assemble_biz_tools(
             BIZ_BASED_TOOL_SOURCES, agent_name=agent_name, context=context,
         )
+        # 第一步：查询当前 endpoint 可用且文件真实存在的 skill。
+        # 这里拿到的是 SkillSpec 元数据列表，不会立即读取 skill 正文。
         skill_specs = get_skill_specs_for_agent(self.endpoint_name, path_must_exist=True)
         if skill_specs:
-            tools.append(make_get_skill_procedure_tool(build_skills_registry_dict(skill_specs)))
+            # 第二步：把 SkillSpec 列表转换成「skill 名称 -> Markdown 路径」映射。
+            skill_registry = build_skills_registry_dict(skill_specs)
+
+            # 第三步：创建 get_skill_procedure 工具并注册到主 Agent。
+            # 这里只创建工具，不读取文件；模型真正调用该工具时才会读取 skill 文件，
+            # 并在读取成功后调用 skill_loader.py 中的 _render 处理正文。
+            tools.append(make_get_skill_procedure_tool(skill_registry))
         external_skill_specs = await self._build_external_skill_specs(agent_name, context)
         self._maybe_append_external_skill_tool(tools, external_skill_specs)
         return tools
